@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esDeuda, leerMonto, resumirCuentas, validarCuenta, type Cuenta } from "./cuentas";
+import { esDeuda, leerMonto, resumirCuentas, validarCuenta, validarDetalles, creditoDisponible, usoCredito, liquidez, type Cuenta } from "./cuentas";
 
 const base = { id: "1", institucion: null, limite: null } as const;
 
@@ -84,5 +84,27 @@ describe("resumirCuentas", () => {
       DOP: { tienes: 0, debes: 0, neto: 0 },
       USD: { tienes: 0, debes: 0, neto: 0 },
     });
+  });
+});
+
+describe("cuentas ampliadas",()=>{
+  const tarjeta: Cuenta = {...base,nombre:"Visa",tipo:"tarjeta",moneda:"DOP",saldo:12500,limite:10000};
+  it("no oculta el exceso del límite ni presenta crédito negativo",()=>{
+    expect(usoCredito(tarjeta)).toBe(125);
+    expect(creditoDisponible(tarjeta)).toBe(0);
+  });
+  it("separa inversión de liquidez y excluye archivo",()=>{
+    const ahorro: Cuenta={...base,nombre:"Ahorro",tipo:"ahorro",moneda:"DOP",saldo:200};
+    expect(liquidez([ahorro, {...ahorro,tipo:"inversion",saldo:500},tarjeta,{...ahorro,archivada:true,saldo:0}],"DOP")).toBe(200);
+  });
+  it("valida datos de deuda y evita datos residuales",()=>{
+    expect(validarDetalles({dia_pago:"32"},"tarjeta").ok).toBe(false);
+    expect(validarDetalles({ultimos4:"123456"},"ahorro").ok).toBe(false);
+    expect(validarDetalles({dia_pago:"15",pago_mensual:"2,000",tasa_anual:"36.5"},"prestamo")).toEqual({ok:true,datos:{ultimos4:null,dia_corte:null,dia_pago:15,pago_mensual:2000,tasa_anual:36.5}});
+    expect(validarDetalles({dia_pago:"15"},"ahorro")).toEqual({ok:true,datos:{ultimos4:null,dia_corte:null,dia_pago:null,pago_mensual:null,tasa_anual:null}});
+  });
+  it("rechaza agrupaciones monetarias ambiguas",()=>{
+    expect(leerMonto("1,50")).toBeNull();
+    expect(leerMonto("1000000000000")).toBeNull();
   });
 });
