@@ -9,27 +9,26 @@ export type Seccion = "panorama" | "movimientos" | "futuro" | "hogar";
 
 type Enlace = { seccion: Seccion; href: string; texto: string; icono: NombreIcono };
 
-const grupos: { titulo: string; enlaces: Enlace[] }[] = [
-  {
+type Universo = "mi" | "nuestro";
+
+const universos: Record<Universo, { titulo: string; inicio: string; enlaces: Enlace[] }> = {
+  mi: {
     titulo: "Mi universo",
+    inicio: "/panorama",
     enlaces: [
       { seccion: "panorama", href: "/panorama", texto: "Panorama", icono: "panorama" },
       { seccion: "movimientos", href: "/movimientos", texto: "Movimientos", icono: "movimientos" },
       { seccion: "futuro", href: "/futuro", texto: "Futuro", icono: "futuro" },
     ],
   },
-  {
+  nuestro: {
     titulo: "Nuestro universo",
+    inicio: "/hogar",
     enlaces: [{ seccion: "hogar", href: "/hogar", texto: "Hogar", icono: "hogar" }],
   },
-];
+};
 
-const navMovil: { seccion: Seccion; href: string; texto: string; icono: NombreIcono }[] = [
-  { seccion: "panorama", href: "/panorama", texto: "Inicio", icono: "panorama" },
-  { seccion: "movimientos", href: "/movimientos", texto: "Movimientos", icono: "movimientos" },
-  { seccion: "futuro", href: "/futuro", texto: "Futuro", icono: "futuro" },
-  { seccion: "hogar", href: "/hogar", texto: "Hogar", icono: "hogar" },
-];
+const universoDe = (s: Seccion): Universo => (s === "hogar" ? "nuestro" : "mi");
 
 export function AppShell({
   activo,
@@ -40,6 +39,9 @@ export function AppShell({
   oscuro?: boolean;
   children: ReactNode;
 }) {
+  const universo = universoDe(activo);
+  const actual = universos[universo];
+  const otro = universos[universo === "mi" ? "nuestro" : "mi"];
   const t = oscuro
     ? {
         fondo: "bg-noche text-marfil",
@@ -73,26 +75,44 @@ export function AppShell({
           <Logo claro={oscuro} />
         </Link>
 
-        <nav aria-label="Secciones" className="flex flex-col gap-0.5">
-          {grupos.map((g) => (
-            <div key={g.titulo} className="flex flex-col gap-0.5">
-              <p className={`mx-3 mb-1 mt-4 text-[11px] font-bold uppercase tracking-[0.08em] ${t.grupo}`}>{g.titulo}</p>
-              {g.enlaces.map((e) => {
-                const esActivo = e.seccion === activo;
-                return (
-                  <Link
-                    key={e.texto}
-                    href={e.href}
-                    aria-current={esActivo ? "page" : undefined}
-                    className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${esActivo ? t.activo : t.enlace}`}
-                  >
-                    <Icono nombre={e.icono} />
-                    {e.texto}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+        <div className={`flex gap-1 rounded-2xl p-1 ${t.selector}`} aria-label="Universo">
+          {(["mi", "nuestro"] as const).map((u) =>
+            u === universo ? (
+              <span
+                key={u}
+                aria-current="true"
+                className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-bold ${t.selectorActivo}`}
+              >
+                {u === "mi" ? "Mi universo" : "Nuestro"}
+              </span>
+            ) : (
+              <Link
+                key={u}
+                href={universos[u].inicio}
+                className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-semibold ${t.selectorEnlace}`}
+              >
+                {u === "mi" ? "Mi universo" : "Nuestro"}
+              </Link>
+            ),
+          )}
+        </div>
+
+        <nav aria-label={actual.titulo} className="flex flex-col gap-0.5">
+          <p className={`mx-3 mb-1 mt-2 text-[11px] font-bold uppercase tracking-[0.08em] ${t.grupo}`}>{actual.titulo}</p>
+          {actual.enlaces.map((e) => {
+            const esActivo = e.seccion === activo;
+            return (
+              <Link
+                key={e.texto}
+                href={e.href}
+                aria-current={esActivo ? "page" : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${esActivo ? t.activo : t.enlace}`}
+              >
+                <Icono nombre={e.icono} />
+                {e.texto}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="mt-auto">
@@ -122,7 +142,7 @@ export function AppShell({
           aria-label="Navegación principal"
           className={`fixed inset-x-0 bottom-0 z-10 flex justify-around border-t px-2 pb-3 pt-1 lg:hidden ${t.barraMovil}`}
         >
-          {navMovil.map((e) => {
+          {actual.enlaces.map((e) => {
             const esActivo = e.seccion === activo;
             return (
               <Link
@@ -138,6 +158,13 @@ export function AppShell({
               </Link>
             );
           })}
+          <Link
+            href={otro.inicio}
+            className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${oscuro ? "text-[#F3E3B3]" : "text-dorado-texto"}`}
+          >
+            <Icono nombre={universo === "mi" ? "hogar" : "panorama"} tamano={22} />
+            {universo === "mi" ? "Nuestro" : "Mi universo"}
+          </Link>
         </nav>
       </div>
     </div>
