@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cerrarSesion } from "@/app/acciones";
 import { clienteNavegador } from "@/lib/supabase/navegador";
 
@@ -57,7 +57,7 @@ export function CuentaMovil() {
   const usuario = useUsuario();
   return (
     <form action={cerrarSesion} className="flex items-center gap-2">
-      <span className="max-w-28 truncate text-[13px] font-semibold">{usuario ?? ""}</span>
+      <span className="hidden max-w-28 truncate text-[13px] font-semibold sm:inline">{usuario ?? ""}</span>
       <button type="submit" aria-label="Cerrar sesión" className="rounded-full">
         <Inicial usuario={usuario} tamano={36} />
       </button>
@@ -68,4 +68,15 @@ export function CuentaMovil() {
 export function Saludo() {
   const usuario = useUsuario();
   return <>Hola{usuario ? `, ${usuario}` : ""}</>;
+}
+
+const sinSuscripcion = () => () => {};
+function fechaDeHoy() {
+  const texto = new Date().toLocaleDateString("es-DO", { weekday: "long", day: "numeric", month: "long" });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Fecha de hoy en el navegador del usuario. */
+export function FechaHoy() {
+  return <>{useSyncExternalStore(sinSuscripcion, fechaDeHoy, () => "")}</>;
 }

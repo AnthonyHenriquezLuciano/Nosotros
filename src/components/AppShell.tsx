@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 import { Icono, type NombreIcono } from "./Icono";
 import { Logo } from "./Logo";
 import { CuentaActual, CuentaMovil } from "./CuentaActual";
+import { BotonEjemplo } from "./ModoEjemplo";
 
 export type Seccion = "panorama" | "movimientos" | "futuro" | "hogar";
 
-type Enlace = { seccion: Seccion | null; href: string; texto: string; icono: NombreIcono; insignia?: string };
+type Enlace = { seccion: Seccion; href: string; texto: string; icono: NombreIcono };
 
 const grupos: { titulo: string; enlaces: Enlace[] }[] = [
   {
@@ -14,23 +15,12 @@ const grupos: { titulo: string; enlaces: Enlace[] }[] = [
     enlaces: [
       { seccion: "panorama", href: "/panorama", texto: "Panorama", icono: "panorama" },
       { seccion: "movimientos", href: "/movimientos", texto: "Movimientos", icono: "movimientos" },
-      { seccion: null, href: "/panorama#metas", texto: "Mis sueños", icono: "metas" },
       { seccion: "futuro", href: "/futuro", texto: "Futuro", icono: "futuro" },
     ],
   },
   {
     titulo: "Nuestro universo",
-    enlaces: [
-      { seccion: "hogar", href: "/hogar", texto: "Hogar", icono: "hogar" },
-      { seccion: null, href: "/hogar#pendientes", texto: "Decisiones", icono: "decisiones", insignia: "3" },
-    ],
-  },
-  {
-    titulo: "Inteligencia",
-    enlaces: [
-      { seccion: null, href: "/movimientos#detective", texto: "Detective", icono: "lupa", insignia: "4" },
-      { seccion: null, href: "/movimientos#inflacion", texto: "Mi inflación", icono: "inflacion" },
-    ],
+    enlaces: [{ seccion: "hogar", href: "/hogar", texto: "Hogar", icono: "hogar" }],
   },
 ];
 
@@ -50,7 +40,6 @@ export function AppShell({
   oscuro?: boolean;
   children: ReactNode;
 }) {
-  const nuestro = activo === "hogar";
   const t = oscuro
     ? {
         fondo: "bg-noche text-marfil",
@@ -84,41 +73,10 @@ export function AppShell({
           <Logo claro={oscuro} />
         </Link>
 
-        <div className={`flex gap-1 rounded-2xl p-1 ${t.selector}`}>
-          {nuestro ? (
-            <Link
-              href="/panorama"
-              className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-semibold ${t.selectorEnlace}`}
-            >
-              Mi universo
-            </Link>
-          ) : (
-            <span
-              className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-bold ${t.selectorActivo}`}
-            >
-              Mi universo
-            </span>
-          )}
-          {nuestro ? (
-            <span
-              className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-bold ${t.selectorActivo}`}
-            >
-              Nuestro
-            </span>
-          ) : (
-            <Link
-              href="/hogar"
-              className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-semibold ${t.selectorEnlace}`}
-            >
-              Nuestro
-            </Link>
-          )}
-        </div>
-
         <nav aria-label="Secciones" className="flex flex-col gap-0.5">
           {grupos.map((g) => (
             <div key={g.titulo} className="flex flex-col gap-0.5">
-              <p className={`mx-3 mb-1 mt-3 text-[11px] font-bold uppercase tracking-[0.08em] ${t.grupo}`}>{g.titulo}</p>
+              <p className={`mx-3 mb-1 mt-4 text-[11px] font-bold uppercase tracking-[0.08em] ${t.grupo}`}>{g.titulo}</p>
               {g.enlaces.map((e) => {
                 const esActivo = e.seccion === activo;
                 return (
@@ -130,11 +88,6 @@ export function AppShell({
                   >
                     <Icono nombre={e.icono} />
                     {e.texto}
-                    {e.insignia ? (
-                      <span className="ml-auto rounded-full bg-coral px-2 text-[11px] font-extrabold text-carbon">
-                        {e.insignia}
-                      </span>
-                    ) : null}
                   </Link>
                 );
               })}
@@ -154,10 +107,16 @@ export function AppShell({
           <Link href="/panorama" aria-label="nosotros., ir al panorama">
             <Logo claro={oscuro} tamano={20} />
           </Link>
-          <CuentaMovil />
+          <div className="flex items-center gap-2">
+            <BotonEjemplo oscuro={oscuro} />
+            <CuentaMovil />
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-5 pb-28 pt-6 lg:px-8 lg:pb-10">{children}</main>
+        <div className="mx-auto hidden w-full max-w-[1400px] justify-end px-8 pt-5 lg:flex">
+          <BotonEjemplo oscuro={oscuro} />
+        </div>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-5 pb-28 pt-5 lg:px-8 lg:pb-10 lg:pt-2">{children}</main>
 
         <nav
           aria-label="Navegación principal"

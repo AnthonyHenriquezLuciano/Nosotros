@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
+import { AvisoEjemplo, SegunModo } from "@/components/ModoEjemplo";
+import { Vacio } from "@/components/Vacio";
 import { Simulador } from "@/components/Simulador";
 import { resumen, valorHora } from "@/lib/datos";
 
@@ -18,7 +20,15 @@ export default function FuturoPage() {
             Mueve los controles. Es una simulación: no mueve dinero ni crea compromisos.
           </p>
         </header>
-        <Simulador inicial={resumen.riquezaNeta} valorHora={valorHora} />
+        <AvisoEjemplo />
+        <SegunModo
+          real={<Vacio oscuro icono="futuro" titulo="Tu gemelo financiero necesita datos" texto="Cuando registres lo que tienes y lo que ahorras cada mes, aquí podrás simular tu futuro a 1, 5, 10 o 20 años y probar decisiones sin arriesgar dinero." />}
+          ejemplo={
+            <>
+            <Simulador inicial={resumen.riquezaNeta} valorHora={valorHora} />
+            </>
+          }
+        />
       </div>
     </AppShell>
   );
