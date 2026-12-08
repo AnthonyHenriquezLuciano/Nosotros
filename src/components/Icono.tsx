@@ -47,6 +47,32 @@ const trazos = {
     </>
   ),
   mas: <path d="M12 5v14M5 12h14" />,
+  banco: <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z" />,
+  alcancia: (
+    <>
+      <path d="M5 11a7 6 0 0 1 13-2.5h1.5L21 10v3l-2 .8A7 6 0 0 1 15 17v2h-3v-1.5h-2V19H7v-2.6A6 6 0 0 1 5 11z" />
+      <path d="M10 7.5h3" />
+    </>
+  ),
+  billete: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 9.5v5M18 9.5v5" />
+    </>
+  ),
+  tarjeta: (
+    <>
+      <rect x="2.5" y="5" width="19" height="14" rx="2" />
+      <path d="M2.5 10h19M6.5 15h4" />
+    </>
+  ),
+  documento: (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M14 3v5h5M9 13h7M9 17h5" />
+    </>
+  ),
   flecha: <path d="m9 6 6 6-6 6" />,
 } as const;
 

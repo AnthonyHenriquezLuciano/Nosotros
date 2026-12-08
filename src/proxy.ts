@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
-const RUTAS_PRIVADAS = ["/panorama", "/movimientos", "/futuro", "/hogar"];
+const RUTAS_PRIVADAS = ["/panorama", "/cuentas", "/movimientos", "/futuro", "/hogar"];
 
 // Renueva la sesión en cada visita y protege las pantallas de la app.
 export async function proxy(request: NextRequest) {

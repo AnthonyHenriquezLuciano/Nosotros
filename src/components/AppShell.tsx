@@ -5,7 +5,7 @@ import { Logo } from "./Logo";
 import { CuentaActual, CuentaMovil } from "./CuentaActual";
 import { BotonEjemplo } from "./ModoEjemplo";
 
-export type Seccion = "panorama" | "movimientos" | "futuro" | "hogar";
+export type Seccion = "panorama" | "cuentas" | "movimientos" | "futuro" | "hogar";
 
 type Enlace = { seccion: Seccion; href: string; texto: string; icono: NombreIcono };
 
@@ -17,6 +17,7 @@ const universos: Record<Universo, { titulo: string; inicio: string; enlaces: Enl
     inicio: "/panorama",
     enlaces: [
       { seccion: "panorama", href: "/panorama", texto: "Panorama", icono: "panorama" },
+      { seccion: "cuentas", href: "/cuentas", texto: "Cuentas", icono: "banco" },
       { seccion: "movimientos", href: "/movimientos", texto: "Movimientos", icono: "movimientos" },
       { seccion: "futuro", href: "/futuro", texto: "Futuro", icono: "futuro" },
     ],
