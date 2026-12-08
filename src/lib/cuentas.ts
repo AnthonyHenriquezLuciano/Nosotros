@@ -5,6 +5,8 @@ export type TipoCuenta = (typeof TIPOS)[number];
 export const MONEDAS = ["DOP", "USD"] as const;
 export type Moneda = (typeof MONEDAS)[number];
 
+export type Modalidad = "unica" | "independiente" | "compartida";
+export type SaldoMoneda = { moneda: Moneda; saldo: number; limite: number | null; saldo_corte?: number | null; pago_mensual?: number | null; tasa_anual?: number | null };
 export type Cuenta = {
   id: string;
   nombre: string;
@@ -19,6 +21,10 @@ export type Cuenta = {
   pago_mensual?: number | null;
   tasa_anual?: number | null;
   archivada?: boolean;
+  saldo_corte?: number | null;
+  modalidad?: Modalidad;
+  tasa_cambio?: number | null;
+  secundario?: SaldoMoneda | null;
 };
 export type DatosCuenta = Omit<Cuenta, "id">;
 
@@ -80,10 +86,16 @@ export function resumirCuentas(cuentas: Cuenta[]): Record<Moneda, Totales> {
   const r: Record<Moneda, Totales> = { DOP: vacio(), USD: vacio() };
   for (const c of cuentas) {
     if (c.archivada) continue;
-    if (esDeuda(c.tipo)) r[c.moneda].debes += c.saldo;
-    else r[c.moneda].tienes += c.saldo;
+    for (const s of saldosCuenta(c)) {
+      if (esDeuda(c.tipo)) r[s.moneda].debes += Math.round(s.saldo*100);
+      else r[s.moneda].tienes += Math.round(s.saldo*100);
+    }
   }
-  for (const m of MONEDAS) r[m].neto = r[m].tienes - r[m].debes;
+  for (const m of MONEDAS) {
+    r[m].neto = (r[m].tienes-r[m].debes)/100;
+    r[m].tienes /= 100;
+    r[m].debes /= 100;
+  }
   return r;
 }
 
@@ -119,4 +131,44 @@ export function usoCredito(cuenta: Cuenta) {
 export function liquidez(cuentas: Cuenta[], moneda: Moneda) {
   return cuentas.filter(c=>!c.archivada && c.moneda === moneda && !esDeuda(c.tipo) && c.tipo !== "inversion")
     .reduce((sum,c)=>sum+Math.round(c.saldo*100),0)/100;
+}
+
+export function saldosCuenta(c: Cuenta): SaldoMoneda[] {
+  const principal: SaldoMoneda = {moneda:c.moneda,saldo:c.saldo,limite:c.limite,saldo_corte:c.saldo_corte,pago_mensual:c.pago_mensual,tasa_anual:c.tasa_anual};
+  return c.tipo==="tarjeta" && c.modalidad && c.modalidad!=="unica" && c.secundario ? [principal,c.secundario] : [principal];
+}
+export function otraMoneda(m: Moneda): Moneda { return m==="DOP"?"USD":"DOP"; }
+export function puedeArchivar(c: Cuenta) {
+  return saldosCuenta(c).every(s=>s.saldo===0 && (!c.secundario || s.moneda===c.moneda || ((s.saldo_corte??0)===0 && (s.pago_mensual??0)===0)));
+}
+export function usoCompartido(c: Cuenta) {
+  if(c.modalidad!=="compartida" || !c.secundario || !c.tasa_cambio || !c.limite || c.tasa_cambio<=0) return null;
+  const convertido = c.moneda==="DOP"?c.secundario.saldo*c.tasa_cambio:c.secundario.saldo/c.tasa_cambio;
+  const consumido = Math.round((c.saldo+convertido)*100)/100;
+  return {consumido,disponible:Math.max(0,Math.round((c.limite-consumido)*100)/100),uso:Math.round(consumido/c.limite*100)};
+}
+export function validarMultimoneda(entrada: Record<string,string>, principal: DatosCuenta):
+  {ok:true; datos:{modalidad:Modalidad;saldo_corte:number|null;tasa_cambio:number|null};secundario:SaldoMoneda|null}
+  | {ok:false;error:string} {
+  const modalidad = principal.tipo==="tarjeta"?(entrada.modalidad||"unica"):"unica";
+  if(modalidad!=="unica"&&modalidad!=="independiente"&&modalidad!=="compartida")return {ok:false,error:"Modalidad inválida."};
+  const monto=(nombre:string,opcional=true)=>{
+    const v=(entrada[nombre]??"").trim();
+    return !v&&opcional?null:leerMonto(v)??NaN;
+  };
+  const saldo_corte=principal.tipo==="tarjeta"?monto("saldo_corte"):null;
+  if(saldo_corte!==null&&(!Number.isFinite(saldo_corte)||saldo_corte<0))return {ok:false,error:"El saldo al corte debe ser un monto válido."};
+  let tasa_cambio:number|null=null;
+  if(modalidad==="compartida"){
+    const v=(entrada.tasa_cambio??"").trim();
+    tasa_cambio=/^\d+(\.\d{1,6})?$/.test(v)?Number(v):NaN;
+    if(!Number.isFinite(tasa_cambio)||tasa_cambio<=0||tasa_cambio>=1e6||!principal.limite)return {ok:false,error:"Indica el límite total y la tasa RD$ por US$ mayor que cero."};
+  }
+  if(modalidad==="unica")return {ok:true,datos:{modalidad,saldo_corte,tasa_cambio},secundario:null};
+  const saldo=monto("saldo_secundario",false)??0, limite=modalidad==="independiente"?monto("limite_secundario"):null;
+  const corte=monto("corte_secundario"), pago=monto("pago_secundario");
+  const tasaTxt=(entrada.tasa_secundaria??"").trim();
+  const tasa=tasaTxt?(/^\d+(\.\d{1,3})?$/.test(tasaTxt)?Number(tasaTxt):NaN):null;
+  if([saldo,limite,corte,pago,tasa].some(v=>v!==null&&(!Number.isFinite(v)||v<0))||(tasa!==null&&tasa>1000))return {ok:false,error:"Revisa los importes y la tasa de la segunda moneda."};
+  return {ok:true,datos:{modalidad,saldo_corte,tasa_cambio},secundario:{moneda:otraMoneda(principal.moneda),saldo,limite,saldo_corte:corte,pago_mensual:pago,tasa_anual:tasa}};
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esDeuda, leerMonto, resumirCuentas, validarCuenta, validarDetalles, creditoDisponible, usoCredito, liquidez, type Cuenta } from "./cuentas";
+import { esDeuda, leerMonto, resumirCuentas, validarCuenta, validarDetalles, creditoDisponible, usoCredito, liquidez, saldosCuenta, usoCompartido, validarMultimoneda, puedeArchivar, type Cuenta } from "./cuentas";
 
 const base = { id: "1", institucion: null, limite: null } as const;
 
@@ -106,5 +106,23 @@ describe("cuentas ampliadas",()=>{
   it("rechaza agrupaciones monetarias ambiguas",()=>{
     expect(leerMonto("1,50")).toBeNull();
     expect(leerMonto("1000000000000")).toBeNull();
+  });
+});
+
+describe("tarjetas multimoneda",()=>{
+  const dual: Cuenta={...base,nombre:"Visa",tipo:"tarjeta",moneda:"DOP",saldo:32500,limite:60000,modalidad:"compartida",tasa_cambio:60,secundario:{moneda:"USD",saldo:350,limite:null,saldo_corte:300}};
+  it("contabiliza cada moneda una sola vez y no suma el corte",()=>{
+    expect(saldosCuenta(dual)).toHaveLength(2);
+    expect(resumirCuentas([dual])).toEqual({DOP:{tienes:0,debes:32500,neto:-32500},USD:{tienes:0,debes:350,neto:-350}});
+  });
+  it("calcula límite compartido en ambas monedas de referencia",()=>{
+    expect(usoCompartido(dual)).toEqual({consumido:53500,disponible:6500,uso:89});
+    expect(usoCompartido({...dual,moneda:"USD",saldo:350,limite:1000,secundario:{moneda:"DOP",saldo:30000,limite:null}})).toEqual({consumido:850,disponible:150,uso:85});
+  });
+  it("no permite archivar con deuda secundaria",()=>expect(puedeArchivar({...dual,saldo:0})).toBe(false));
+  it("exige tasa y límite para modalidad compartida",()=>{
+    expect(validarMultimoneda({modalidad:"compartida",saldo_secundario:"350"},dual).ok).toBe(false);
+    const r=validarMultimoneda({modalidad:"compartida",saldo_secundario:"350",tasa_cambio:"60",limite_secundario:"5000"},dual);
+    expect(r.ok&&r.secundario?.limite).toBeNull();
   });
 });

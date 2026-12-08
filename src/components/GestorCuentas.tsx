@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   esDeuda,
-  creditoDisponible, usoCredito, liquidez, validarDetalles,
+  liquidez, validarDetalles, saldosCuenta, otraMoneda, puedeArchivar, usoCompartido, validarMultimoneda,
+  type Modalidad, type SaldoMoneda,
   MONEDAS,
   NOMBRES_TIPO,
   resumirCuentas,
@@ -38,13 +39,17 @@ const EJEMPLO: Cuenta[] = [
   { id: "e3", nombre: "Cartera", tipo: "efectivo", institucion: null, moneda: "DOP", saldo: 4_300, limite: null },
   { id: "e4", nombre: "Certificado", tipo: "inversion", institucion: "Cooperativa", moneda: "DOP", saldo: 850_000, limite: null },
   { id: "e5", nombre: "Ahorro en dólares", tipo: "ahorro", institucion: "Mi banco", moneda: "USD", saldo: 1_200, limite: null },
-  { id: "e6", nombre: "Visa", tipo: "tarjeta", institucion: "Mi banco", moneda: "DOP", saldo: 47_000, limite: 150_000 },
+  { id: "e6", nombre: "Visa", tipo: "tarjeta", institucion: "Mi banco", moneda: "DOP", saldo: 47_000, limite: 150_000, modalidad:"independiente",saldo_corte:42000,pago_mensual:2100,secundario:{moneda:"USD",saldo:350,limite:1000,saldo_corte:300,pago_mensual:25} },
   { id: "e7", nombre: "Préstamo personal", tipo: "prestamo", institucion: "Cooperativa", moneda: "DOP", saldo: 423_000, limite: null },
 ];
 
 type Edicion = { modo: "nueva" } | { modo: "editar"; cuenta: Cuenta } | null;
 
 function aCuenta(fila: Record<string, unknown>): Cuenta {
+  const moneda = fila.moneda as Moneda;
+  const sub = (Array.isArray(fila.cuentas_saldos)?fila.cuentas_saldos:[]) as Record<string,unknown>[];
+  const otra = sub.find(s=>s.moneda!==moneda);
+  const secundario: SaldoMoneda | null = otra ? {moneda:otra.moneda as Moneda,saldo:Number(otra.saldo),limite:otra.limite==null?null:Number(otra.limite),saldo_corte:otra.saldo_corte==null?null:Number(otra.saldo_corte),pago_mensual:otra.pago_mensual==null?null:Number(otra.pago_mensual),tasa_anual:otra.tasa_anual==null?null:Number(otra.tasa_anual)}:null;
   return {
     id: String(fila.id),
     nombre: String(fila.nombre),
@@ -59,6 +64,10 @@ function aCuenta(fila: Record<string, unknown>): Cuenta {
     pago_mensual: fila.pago_mensual == null ? null : Number(fila.pago_mensual),
     tasa_anual: fila.tasa_anual == null ? null : Number(fila.tasa_anual),
     archivada: Boolean(fila.archivada),
+    modalidad: fila.modalidad as Modalidad,
+    saldo_corte: fila.saldo_corte==null?null:Number(fila.saldo_corte),
+    tasa_cambio: fila.tasa_cambio==null?null:Number(fila.tasa_cambio),
+    secundario,
   };
 }
 
@@ -78,7 +87,7 @@ export function GestorCuentas() {
   const cargar = useCallback(async () => {
     const { data, error } = await clienteNavegador()
       .from("cuentas")
-      .select("id, nombre, tipo, institucion, moneda, saldo, limite, ultimos4, dia_corte, dia_pago, pago_mensual, tasa_anual, archivada")
+      .select("id, nombre, tipo, institucion, moneda, saldo, limite, ultimos4, dia_corte, dia_pago, pago_mensual, tasa_anual, archivada, modalidad, saldo_corte, tasa_cambio, cuentas_saldos(moneda,saldo,limite,saldo_corte,pago_mensual,tasa_anual)")
       .order("creado_en", { ascending: true });
     if (error) {
       setErrorCarga("No pudimos cargar tus cuentas. Recarga la página.");
@@ -93,7 +102,7 @@ export function GestorCuentas() {
     let activo = true;
     clienteNavegador()
       .from("cuentas")
-      .select("id, nombre, tipo, institucion, moneda, saldo, limite, ultimos4, dia_corte, dia_pago, pago_mensual, tasa_anual, archivada")
+      .select("id, nombre, tipo, institucion, moneda, saldo, limite, ultimos4, dia_corte, dia_pago, pago_mensual, tasa_anual, archivada, modalidad, saldo_corte, tasa_cambio, cuentas_saldos(moneda,saldo,limite,saldo_corte,pago_mensual,tasa_anual)")
       .order("creado_en", { ascending: true })
       .then(({ data, error }) => {
         if (!activo) return;
@@ -110,10 +119,10 @@ export function GestorCuentas() {
   const activas = lista.filter(c=>!c.archivada);
   const resumen = resumirCuentas(activas);
   const visibles = lista.filter(c => Boolean(c.archivada) === archivo
-    && (filtroMoneda === "todas" || c.moneda === filtroMoneda)
+    && (filtroMoneda === "todas" || saldosCuenta(c).some(s=>s.moneda===filtroMoneda))
     && (filtroTipo === "todos" || c.tipo === filtroTipo)
     && [c.nombre,c.institucion,c.ultimos4].some(v=>(v??"").toLowerCase().includes(busqueda.trim().toLowerCase())));
-  const monedas = MONEDAS.filter(m=>activas.some(c=>c.moneda===m));
+  const monedas = MONEDAS.filter(m=>activas.some(c=>saldosCuenta(c).some(s=>s.moneda===m)));
   async function archivar(cuenta: Cuenta) {
     if (procesando || ejemplo) return;
     setProcesando(true);
@@ -224,8 +233,7 @@ export function GestorCuentas() {
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {visibles.map((c) => {
               const deuda = esDeuda(c.tipo);
-              const uso = usoCredito(c);
-              const credito = creditoDisponible(c);
+              const compartido = usoCompartido(c);
               return (
                 <li key={c.id} className="flex flex-col gap-3 rounded-[22px] border border-linea bg-white p-4">
                   <div className="flex items-start gap-3">
@@ -241,32 +249,31 @@ export function GestorCuentas() {
                         {c.institucion ? ` · ${c.institucion}` : ""}{c.ultimos4 ? ` · •••• ${c.ultimos4}` : ""}
                       </p>
                     </div>
-                    <div className="num text-right">
-                      <p className={`text-[15px] font-extrabold ${deuda ? "text-[#A23A31]" : ""}`}>
-                        {deuda ? "− " : ""}
-                        {dinero(c.saldo, c.moneda)}
-                      </p>
-                      <p className="text-[11px] text-suave">{deuda ? "saldo adeudado" : c.tipo==="inversion" ? "valor registrado" : "saldo registrado"}</p>
-                    </div>
+                    {c.tipo==="tarjeta"&&c.modalidad&&c.modalidad!=="unica"?<span className="rounded-full bg-salvia-claro px-2 py-1 text-[10px] font-bold text-bosque">DOP + USD</span>:null}
                   </div>
-                  {uso !== null ? (
-                    <div className="num flex flex-col gap-1 text-xs text-suave">
-                      <div className="h-1.5 rounded-full bg-arena">
-                        <div
-                          className={`h-1.5 rounded-full ${uso > 70 ? "bg-coral" : "bg-dorado"}`}
-                          style={{ width: `${Math.min(100,uso)}%` }}
-                        />
-                      </div>
-                      Usas {uso}% de {dinero(c.limite ?? 0, c.moneda)}{uso>100?" · Sobregiro":""}
+                  {saldosCuenta(c).map(s=>{
+                    const limite=c.tipo==="tarjeta"&&c.modalidad!=="compartida"?s.limite:null;
+                    const uso=limite!==null&&limite>0?Math.round(s.saldo/limite*100):null;
+                    return <div key={s.moneda} className="num rounded-2xl border border-linea bg-crema p-3">
+                      <div className="flex justify-between gap-2"><span className="text-xs font-bold text-suave">{s.moneda} · {deuda?"Balance actual":"Saldo"}</span><strong className={deuda?"text-[#A23A31]":""}>{dinero(s.saldo,s.moneda)}</strong></div>
+                      {s.saldo_corte!=null?<div className="mt-1 flex justify-between text-xs"><span>Balance al corte</span><strong>{dinero(s.saldo_corte,s.moneda)}</strong></div>:null}
+                      {s.pago_mensual!=null?<div className="mt-1 flex justify-between text-xs"><span>{c.tipo==="tarjeta"?"Pago mínimo":"Cuota"}</span><strong>{dinero(s.pago_mensual,s.moneda)}</strong></div>:null}
+                      {s.tasa_anual!=null?<div className="mt-1 flex justify-between text-xs"><span>Tasa anual</span><strong>{s.tasa_anual}%</strong></div>:null}
+                      {limite!==null?<><div className="mt-2 flex justify-between text-xs"><span>Límite</span><strong>{dinero(limite,s.moneda)}</strong></div><div className="mt-1 flex justify-between text-xs"><span>Crédito disponible estimado</span><strong>{dinero(Math.max(0,limite-s.saldo),s.moneda)}</strong></div></>:null}
+                      {uso!==null?<><div className="mt-2 h-1.5 rounded-full bg-arena"><div className={`h-1.5 rounded-full ${uso>70?"bg-coral":"bg-dorado"}`} style={{width:`${Math.min(100,uso)}%`}}/></div><p className="mt-1 text-xs text-suave">Uso {uso}% {uso>100?"· Sobregiro":""}</p></>:null}
                     </div>
-                  ) : null}
-                  {credito!==null?<div className="flex justify-between rounded-xl bg-crema px-3 py-2 text-xs"><span>Crédito disponible estimado</span><strong>{dinero(credito,c.moneda)}</strong></div>:null}
-                  {esDeuda(c.tipo)?<div className="grid grid-cols-2 gap-2 rounded-xl bg-crema p-3 text-xs">
+                  })}
+                  {compartido?<div className="num rounded-xl bg-salvia-claro p-3 text-xs text-bosque">
+                    <p className="mb-2 font-bold">Límite compartido · {c.moneda}</p>
+                    <div className="flex justify-between"><span>Límite total</span><strong>{dinero(c.limite??0,c.moneda)}</strong></div>
+                    <div className="flex justify-between"><span>Consumo equivalente</span><strong>{dinero(compartido.consumido,c.moneda)}</strong></div>
+                    <div className="flex justify-between"><span>Crédito disponible estimado</span><strong>{dinero(compartido.disponible,c.moneda)}</strong></div>
+                    <div className="mt-2 h-1.5 rounded-full bg-white"><div className="h-1.5 rounded-full bg-bosque" style={{width:`${Math.min(100,compartido.uso)}%`}}/></div>
+                    <p className="mt-1">Uso {compartido.uso}% · Tasa manual RD$ {c.tasa_cambio} / US$ 1 {compartido.uso>100?"· Sobregiro":""}</p>
+                  </div>:null}
+                  {esDeuda(c.tipo)?<div className="flex flex-wrap gap-3 text-xs text-suave">
                     {c.dia_corte!=null?<span>Corte <strong>día {c.dia_corte}</strong></span>:null}
                     {c.dia_pago!=null?<span>Pago <strong>día {c.dia_pago}</strong></span>:null}
-                    {c.pago_mensual!=null?<span>{c.tipo==="tarjeta"?"Mínimo":"Cuota"} <strong>{dinero(c.pago_mensual,c.moneda)}</strong></span>:null}
-                    {c.tasa_anual!=null?<span>Tasa anual <strong>{c.tasa_anual}%</strong></span>:null}
-                    {c.dia_corte==null&&c.dia_pago==null&&c.pago_mensual==null&&c.tasa_anual==null?<span className="col-span-2 text-suave">Añade los datos de pago al editar.</span>:null}
                   </div>:null}
                   {borrando === c.id ? (
                     <div className="flex items-center gap-2 rounded-xl bg-coral-claro p-2 text-[13px]">
@@ -295,8 +302,8 @@ export function GestorCuentas() {
                       </button>
                       <button
                         type="button"
-                        disabled={ejemplo || procesando || (!c.archivada && c.saldo!==0)}
-                        title={!c.archivada&&c.saldo!==0?"Solo se archivan cuentas con saldo cero":undefined}
+                        disabled={ejemplo || procesando || (!c.archivada && !puedeArchivar(c))}
+                        title={!c.archivada&&!puedeArchivar(c)?"Solo se archivan cuentas con saldo cero":undefined}
                         onClick={() => c.archivada ? archivar(c) : setBorrando(c.id)}
                         className="min-h-9 rounded-lg px-3 text-[13px] font-bold text-[#A23A31] hover:bg-coral-claro disabled:opacity-40"
                       >
@@ -327,6 +334,10 @@ function FormCuenta({
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const deuda = esDeuda(tipo);
+  const [modalidad,setModalidad] = useState<Modalidad>(inicial?.modalidad??"unica");
+  const [moneda,setMoneda] = useState<Moneda>(inicial?.moneda??"DOP");
+  const modo = tipo==="tarjeta"?modalidad:"unica";
+  const secundaria = otraMoneda(moneda);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -338,11 +349,13 @@ function FormCuenta({
     }
     const detalles = validarDetalles(datos, tipo);
     if (!detalles.ok) {setError(detalles.error);return;}
+    const multi=validarMultimoneda(datos,r.datos);
+    if(!multi.ok){setError(multi.error);return;}
+    if(inicial?.secundario&&multi.datos.modalidad==="unica"&&!puedeArchivar({...inicial,saldo:0})){setError("Actualiza a cero el saldo, corte y pago mínimo de la segunda moneda antes de quitarla.");return;}
     setError(null);
     setGuardando(true);
-    const tabla = clienteNavegador().from("cuentas");
-    const payload = {...r.datos,...detalles.datos};
-    const {error:err,data:guardada} = await (inicial ? tabla.update(payload).eq("id", inicial.id) : tabla.insert(payload)).select("id").maybeSingle();
+    const payload = {...r.datos,...detalles.datos,...multi.datos};
+    const {error:err,data:guardada}=await clienteNavegador().rpc("guardar_cuenta_multimoneda",{p_id:inicial?.id??null,p_datos:payload,p_secundario:multi.secundario});
     setGuardando(false);
     if (err || !guardada) {
       setError("No pudimos guardar la cuenta. Inténtalo de nuevo.");
@@ -378,8 +391,8 @@ function FormCuenta({
           <input name="institucion" defaultValue={inicial?.institucion ?? ""} maxLength={40} className={campo} />
         </label>
         <label className={etiqueta}>
-          Moneda
-          <select name="moneda" defaultValue={inicial?.moneda ?? "DOP"} className={campo}>
+          {modo==="compartida"?"Moneda del límite compartido":"Moneda principal"}
+          <select name="moneda" value={moneda} onChange={e=>setMoneda(e.target.value as Moneda)} disabled={Boolean(inicial)} className={campo}>
             {MONEDAS.map((m) => (
               <option key={m} value={m}>
                 {m === "DOP" ? "Pesos dominicanos (RD$)" : "Dólares (US$)"}
@@ -387,8 +400,10 @@ function FormCuenta({
             ))}
           </select>
         </label>
+        {inicial?<input type="hidden" name="moneda" value={moneda}/>:null}
+        {tipo==="tarjeta"?<label className={etiqueta}>Modalidad de crédito<select name="modalidad" value={modalidad} onChange={e=>setModalidad(e.target.value as Modalidad)} className={campo}><option value="unica">Una moneda</option><option value="independiente">Doble moneda · límites independientes</option><option value="compartida">Doble moneda · límite compartido</option></select></label>:null}
         <label className={etiqueta}>
-          {deuda ? "Lo que debes hoy" : "Saldo de hoy"}
+          {deuda ? "Balance actual" : "Saldo de hoy"} ({moneda})
           <input
             name="saldo"
             inputMode="decimal"
@@ -400,7 +415,7 @@ function FormCuenta({
         <label className={etiqueta}>Últimos 4 dígitos (opcional)<input name="ultimos4" inputMode="numeric" maxLength={4} defaultValue={inicial?.ultimos4??""} placeholder="0000" className={campo}/><span className="text-xs font-normal text-suave">Nunca introduzcas el número completo ni el CVV.</span></label>
         {tipo === "tarjeta" ? (
           <label className={etiqueta}>
-            Límite de la tarjeta (opcional)
+            {modo==="compartida"?"Límite total compartido":"Límite de la tarjeta (opcional)"} ({moneda})
             <input
               name="limite"
               inputMode="decimal"
@@ -410,12 +425,24 @@ function FormCuenta({
             />
           </label>
         ) : null}
+        {tipo==="tarjeta"?<label className={etiqueta}>Balance al corte ({moneda}, opcional)<input name="saldo_corte" inputMode="decimal" defaultValue={inicial?.saldo_corte??""} className={campo}/></label>:null}
         {tipo==="tarjeta"?<label className={etiqueta}>Día de corte (opcional)<input name="dia_corte" type="number" min={1} max={31} defaultValue={inicial?.dia_corte??""} className={campo}/></label>:null}
         {deuda?<><label className={etiqueta}>Día de pago (opcional)<input name="dia_pago" type="number" min={1} max={31} defaultValue={inicial?.dia_pago??""} className={campo}/></label>
-          <label className={etiqueta}>{tipo==="tarjeta"?"Pago mínimo":"Cuota mensual"} (opcional)<input name="pago_mensual" inputMode="decimal" defaultValue={inicial?.pago_mensual??""} className={campo}/></label>
+          <label className={etiqueta}>{tipo==="tarjeta"?"Pago mínimo":"Cuota mensual"} ({moneda}, opcional)<input name="pago_mensual" inputMode="decimal" defaultValue={inicial?.pago_mensual??""} className={campo}/></label>
           <label className={etiqueta}>Tasa anual % (opcional)<input name="tasa_anual" inputMode="decimal" defaultValue={inicial?.tasa_anual??""} className={campo}/></label></>:null}
       </div>
-      <p className="text-xs text-suave">Cada cuenta pertenece a una sola moneda. Registra los saldos en RD$ y US$ por separado; no dupliques un límite compartido.</p>
+      {modo!=="unica"?<section className="rounded-2xl border border-linea bg-crema p-4">
+        <h3 className="mb-3 font-extrabold">Segunda moneda · {secundaria}</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={etiqueta}>Balance actual<input name="saldo_secundario" inputMode="decimal" defaultValue={inicial?.secundario?.saldo??""} placeholder="0" className={campo}/></label>
+          <label className={etiqueta}>Balance al corte (opcional)<input name="corte_secundario" inputMode="decimal" defaultValue={inicial?.secundario?.saldo_corte??""} className={campo}/></label>
+          <label className={etiqueta}>Pago mínimo (opcional)<input name="pago_secundario" inputMode="decimal" defaultValue={inicial?.secundario?.pago_mensual??""} className={campo}/></label>
+          <label className={etiqueta}>Tasa anual % (opcional)<input name="tasa_secundaria" inputMode="decimal" defaultValue={inicial?.secundario?.tasa_anual??""} className={campo}/></label>
+          {modo==="independiente"?<label className={etiqueta}>Límite independiente (opcional)<input name="limite_secundario" inputMode="decimal" defaultValue={inicial?.secundario?.limite??""} className={campo}/></label>:<label className={etiqueta}>Tasa de cambio manual (RD$ por US$ 1)<input name="tasa_cambio" inputMode="decimal" defaultValue={inicial?.tasa_cambio??""} placeholder="Ej.: 62.50" className={campo}/></label>}
+        </div>
+        <p className="mt-3 text-xs text-suave">{modo==="compartida"?"El límite se registra una sola vez en la moneda principal. El crédito disponible es una estimación con tu tasa manual; puede diferir del banco.":"Cada moneda tiene su propio límite. Los saldos no se convierten ni se suman entre monedas."}</p>
+      </section>:null}
+      <p className="text-xs text-suave">Registra una sola cuenta por tarjeta física. Los balances al corte son informativos y no se suman a la deuda actual.</p>
       {error ? (
         <p role="alert" className="rounded-xl bg-coral-claro px-3.5 py-2.5 text-[13px] font-semibold text-coral-texto">
           {error}
