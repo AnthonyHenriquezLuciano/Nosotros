@@ -83,8 +83,8 @@ export default function PanoramaPage() {
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="min-h-5 text-[13.5px] text-suave"><FechaHoy /></p>
-            <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[32px]"><Saludo /></h1>
+            <p className="min-h-5 tipo-etiqueta text-suave"><FechaHoy /></p>
+            <h1 className="mt-0.5 tipo-pagina"><Saludo /></h1>
           </div>
           <SegunModo
             real={<p className="max-w-md text-sm leading-relaxed text-[#3F4A43]">Este es tu espacio. Empieza registrando tu primer ingreso.</p>}
@@ -106,7 +106,7 @@ export default function PanoramaPage() {
               <div className="flex min-w-0 flex-[999_1_620px] flex-col gap-5">
                 <section className="flex flex-wrap gap-6 rounded-[28px] bg-bosque p-6 text-marfil">
                   <div className="flex flex-[1_1_240px] flex-col gap-2.5">
-                    <p className="text-[13.5px] text-[#CFE3D3]">Dinero realmente disponible</p>
+                    <p className="tipo-etiqueta text-[#CFE3D3]">Dinero realmente disponible</p>
                     <p className="num text-[44px] font-extrabold leading-none tracking-tight">{formatRD(disponible)}</p>
                     <p className="num text-[13px] text-[#CFE3D3]">
                       ≈ {formatRD(porDia(disponible, proximoIngreso.diasRestantes))} por día hasta tu ingreso del{" "}
@@ -257,7 +257,7 @@ export default function PanoramaPage() {
                     </span>
                     <h2 className="text-[15px] font-bold">Copiloto</h2>
                   </div>
-                  <p className="rounded-2xl rounded-bl-sm bg-crema p-3 text-[13.5px] leading-relaxed">
+                  <p className="rounded-2xl rounded-bl-sm bg-crema p-3 tipo-etiqueta leading-relaxed">
                     Tu café diario suma <strong>RD$ 36,000 al año</strong>. Si lo bajas a 3 días por semana, el Viaje a Japón
                     llega <strong>5 semanas antes</strong>.
                   </p>
@@ -267,13 +267,13 @@ export default function PanoramaPage() {
                   <input
                     id="pregunta-copiloto"
                     placeholder="Pregúntale algo…"
-                    className="min-h-11 rounded-xl border border-[#D7CFBB] bg-white px-3.5 text-[13.5px]"
+                    className="min-h-11 rounded-xl border border-[#D7CFBB] bg-white px-3.5 tipo-etiqueta"
                   />
                 </Tarjeta>
 
                 <Tarjeta className="flex flex-col gap-2.5">
                   <h2 className="text-[15px] font-bold">Esta semana</h2>
-                  <ul className="num flex flex-col gap-2.5 text-[13.5px]">
+                  <ul className="num flex flex-col gap-2.5 tipo-etiqueta">
                     {facturasPendientes.map((f) => (
                       <li key={f.nombre} className="flex items-center gap-3">
                         <span className="w-12 rounded-lg bg-arena py-1 text-center text-[11.5px] font-extrabold">{f.dia} dic</span>

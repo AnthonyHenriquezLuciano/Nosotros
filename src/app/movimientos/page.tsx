@@ -29,8 +29,8 @@ export default function MovimientosPage() {
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[13.5px] text-suave">Diciembre 2026</p>
-            <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[32px]">Movimientos</h1>
+            <p className="tipo-etiqueta text-suave">Diciembre 2026</p>
+            <h1 className="mt-0.5 tipo-pagina">Movimientos</h1>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <button type="button" className="min-h-11 rounded-xl border border-[#D7CFBB] bg-white px-4 text-sm font-bold">
@@ -85,7 +85,7 @@ export default function MovimientosPage() {
                   <span className="ml-auto text-[12.5px] text-suave">Horas calculadas con tu hora real ({formatRD(valorHora)})</span>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[680px] border-collapse text-[13.5px]">
+                  <table className="w-full min-w-[680px] border-collapse tipo-etiqueta">
                     <caption className="sr-only">Movimientos de diciembre</caption>
                     <thead>
                       <tr className="border-b border-linea text-left text-[11.5px] uppercase tracking-[0.06em] text-suave">
@@ -146,7 +146,7 @@ export default function MovimientosPage() {
                       </li>
                     ))}
                   </ul>
-                  <button type="button" className="mt-1 min-h-[42px] rounded-xl bg-dorado text-[13.5px] font-extrabold text-carbon">
+                  <button type="button" className="mt-1 min-h-[42px] rounded-xl bg-dorado tipo-etiqueta font-extrabold text-carbon">
                     Ver y reclamar
                   </button>
                 </section>

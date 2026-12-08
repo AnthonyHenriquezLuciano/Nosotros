@@ -30,8 +30,8 @@ export default function HogarPage() {
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[13.5px] text-suave">Nuestro universo · Diciembre 2026</p>
-            <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[32px]">Nuestro hogar</h1>
+            <p className="tipo-etiqueta text-suave">Nuestro universo · Diciembre 2026</p>
+            <h1 className="mt-0.5 tipo-pagina">Nuestro hogar</h1>
           </div>
           <p className="flex items-center gap-2 rounded-full border border-linea bg-white px-3.5 py-2 text-[12.5px]">
             <Icono nombre="candado" tamano={15} className="shrink-0 text-bosque" />
@@ -108,7 +108,7 @@ export default function HogarPage() {
                   <ul>
                     {acuerdos.map((a, i) => (
                       <li key={a.si} className={`flex items-center gap-3.5 py-3 ${i < acuerdos.length - 1 ? "border-b border-[#F1ECE0]" : ""}`}>
-                        <p className="flex-1 text-[13.5px] leading-snug">
+                        <p className="flex-1 tipo-etiqueta leading-snug">
                           <strong>Si</strong> {a.si}, <strong>entonces</strong> {a.entonces}.
                         </p>
                         <span className="num hidden whitespace-nowrap text-xs text-suave sm:inline">{a.ultima}</span>
@@ -130,7 +130,7 @@ export default function HogarPage() {
                       { p: usuario, tono: "salvia" as const, hecho: aportadoMes.a, meta: reparto.montoA, color: "bg-bosque" },
                       { p: pareja, tono: "coral" as const, hecho: aportadoMes.b, meta: reparto.montoB, color: "bg-coral" },
                     ].map((x) => (
-                      <div key={x.p.nombre} className="num flex items-center gap-3 text-[13.5px]">
+                      <div key={x.p.nombre} className="num flex items-center gap-3 tipo-etiqueta">
                         <Avatar iniciales={x.p.iniciales} tono={x.tono} />
                         <div className="flex-1">
                           <div className="mb-1.5 flex justify-between">
@@ -177,7 +177,7 @@ export default function HogarPage() {
                       <li key={t}>{t}</li>
                     ))}
                   </ol>
-                  <button type="button" className="min-h-[42px] rounded-xl bg-dorado text-[13.5px] font-extrabold text-carbon">
+                  <button type="button" className="min-h-[42px] rounded-xl bg-dorado tipo-etiqueta font-extrabold text-carbon">
                     Preparar la cita
                   </button>
                 </section>

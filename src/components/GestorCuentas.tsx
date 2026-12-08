@@ -155,8 +155,8 @@ export function GestorCuentas() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[13.5px] text-suave">Mi universo</p>
-          <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[32px]">Mis cuentas</h1>
+          <p className="tipo-etiqueta text-suave">Mi universo</p>
+          <h1 className="mt-0.5 tipo-pagina">Mis cuentas</h1>
         </div>
         {lista.length > 0 ? botonAgregar : null}
       </header>
@@ -185,7 +185,7 @@ export function GestorCuentas() {
         const compartido=usoCompartido(c);
         return <Modal titulo={c.nombre} subtitulo={`${NOMBRES_TIPO[c.tipo]}${c.institucion?" · "+c.institucion:""}${c.ultimos4?" · •••• "+c.ultimos4:""}`} icono={<Icono nombre={ICONO_TIPO[c.tipo]} tamano={25}/>} alCerrar={()=>{setDetalleId(null);setBorrando(null);}} bloqueado={procesando}>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-wider text-suave">Información financiera</p>{c.tipo==="tarjeta"?<span className="rounded-full bg-salvia-claro px-3 py-1.5 text-xs font-bold text-bosque">{c.modalidad==="compartida"?"Límite compartido":c.modalidad==="independiente"?"Límites independientes":"Moneda única"}</span>:null}</div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="tipo-microtitulo text-suave">Información financiera</p>{c.tipo==="tarjeta"?<span className="rounded-full bg-salvia-claro px-3 py-1.5 text-xs font-bold text-bosque">{c.modalidad==="compartida"?"Límite compartido":c.modalidad==="independiente"?"Límites independientes":"Moneda única"}</span>:null}</div>
             <div className={`grid gap-3 ${saldosCuenta(c).length>1?"sm:grid-cols-2":""}`}>
                   {saldosCuenta(c).map(s=>{
                     const limite=c.tipo==="tarjeta"&&c.modalidad!=="compartida"?s.limite:null;
@@ -216,12 +216,12 @@ export function GestorCuentas() {
                   </div>:null}
 
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-suave">Los saldos son registrados manualmente. El crédito disponible es una estimación.</p>
+            <p className="mt-4 text-sm leading-relaxed text-suave">Los saldos son registrados manualmente. El crédito disponible es una estimación.</p>
             {errorCarga?<p role="alert" className="mt-3 rounded-xl bg-coral-claro p-3 text-xs text-coral-texto">{errorCarga}</p>:null}
           </div>
           <footer className="shrink-0 border-t border-linea bg-white px-5 py-4 sm:px-7">
                   {borrando === c.id ? (
-                    <div className="flex items-center gap-2 rounded-xl bg-coral-claro p-2 text-[13px]">
+                    <div className="flex items-center gap-2 rounded-xl bg-coral-claro p-2 text-sm">
                       <span className="flex-1 font-semibold text-coral-texto">¿Archivar esta cuenta?</span>
                       <button type="button" onClick={() => setBorrando(null)} className="min-h-9 rounded-lg px-3 font-bold">
                         No
@@ -250,7 +250,7 @@ export function GestorCuentas() {
                         disabled={ejemplo || procesando || (!c.archivada && !puedeArchivar(c))}
                         title={!c.archivada&&!puedeArchivar(c)?"Solo se archivan cuentas con saldo cero":undefined}
                         onClick={() => c.archivada ? archivar(c) : setBorrando(c.id)}
-                        className="min-h-9 rounded-lg px-3 text-[13px] font-bold text-[#A23A31] hover:bg-coral-claro disabled:opacity-40"
+                        className="min-h-9 rounded-lg px-3 text-sm font-bold text-[#A23A31] hover:bg-coral-claro disabled:opacity-40"
                       >
                         {c.archivada?"Restaurar":"Archivar"}
                       </button>
@@ -278,12 +278,12 @@ export function GestorCuentas() {
           <section aria-label="Resumen de cuentas activas" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-extrabold text-carbon">Resumen financiero</h2>
+                <h2 className="tipo-seccion text-carbon">Resumen financiero</h2>
                 <p className="mt-0.5 text-xs text-suave">Tus cuentas activas, en un solo lugar.</p>
               </div>
-              <span className="flex items-center gap-1.5 rounded-full border border-linea bg-white px-3 py-1.5 text-[11px] font-semibold text-suave"><span className="size-1.5 rounded-full bg-salvia" aria-hidden="true"/> {activas.length} {activas.length===1?"cuenta activa":"cuentas activas"}</span>
+              <span className="flex items-center gap-1.5 rounded-full border border-linea bg-white px-3 py-1.5 text-xs font-semibold text-suave"><span className="size-1.5 rounded-full bg-salvia" aria-hidden="true"/> {activas.length} {activas.length===1?"cuenta activa":"cuentas activas"}</span>
             </div>
-            <div className="num grid grid-cols-2 gap-2.5 xl:grid-cols-4 xl:gap-3">
+            <div className="num grid grid-cols-2 gap-2.5 min-[1400px]:grid-cols-4 xl:gap-3">
               {([
                 {titulo:"Liquidez",icono:"billete",dop:liquidez(activas,"DOP"),usd:liquidez(activas,"USD"),estilo:"normal",ayuda:"Efectivo y cuentas bancarias, sin inversiones ni crédito."},
                 {titulo:"Activos",icono:"banco",dop:resumen.DOP.tienes,usd:resumen.USD.tienes,estilo:"normal",ayuda:"Saldos de efectivo, bancos e inversiones."},
@@ -293,23 +293,23 @@ export function GestorCuentas() {
                 const neto=k.estilo==="neto",deuda=k.estilo==="deuda";
                 return <article key={k.titulo} title={k.ayuda} className={`min-w-0 rounded-[20px] border p-3.5 sm:p-4 ${neto?"border-bosque bg-bosque text-white shadow-[0_6px_20px_rgba(10,90,60,.13)]":"border-linea bg-white shadow-[0_3px_12px_rgba(30,48,38,.035)]"}`}>
                   <div className="mb-3 flex min-w-0 items-center justify-between gap-1.5">
-                    <h3 className={`text-[11px] font-bold leading-tight sm:text-xs ${neto?"text-white/90":"text-suave"}`}>{k.titulo}</h3>
+                    <h3 className={`tipo-etiqueta font-semibold leading-tight ${neto?"text-white/90":"text-suave"}`}>{k.titulo}</h3>
                     <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${neto?"bg-white/15 text-white":deuda?"bg-coral-claro text-coral-texto":"bg-salvia-claro text-bosque"}`}><Icono nombre={k.icono} tamano={17}/></span>
                   </div>
                   <div className="flex flex-col gap-2">
                     <div>
-                      <p className={`text-[10px] font-semibold uppercase tracking-wide ${neto?"text-white/65":"text-suave"}`}>DOP</p>
-                      <p className={`mt-0.5 break-words text-[clamp(0.86rem,1.4vw,1.2rem)] font-extrabold tracking-tight ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.dop,"DOP")}</p>
+                      <p className={`tipo-moneda ${neto?"text-white/65":"text-suave"}`}>DOP</p>
+                      <p className={`mt-0.5 [overflow-wrap:anywhere] tipo-balance ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.dop,"DOP")}</p>
                     </div>
                     <div className={`border-t pt-2 ${neto?"border-white/20":"border-linea"}`}>
-                      <p className={`text-[10px] font-semibold uppercase tracking-wide ${neto?"text-white/65":"text-suave"}`}>USD</p>
-                      <p className={`mt-0.5 break-words text-[clamp(0.83rem,1.25vw,1.05rem)] font-bold tracking-tight ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.usd,"USD")}</p>
+                      <p className={`tipo-moneda ${neto?"text-white/65":"text-suave"}`}>USD</p>
+                      <p className={`mt-0.5 [overflow-wrap:anywhere] tipo-balance ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.usd,"USD")}</p>
                     </div>
                   </div>
                 </article>;
               })}
             </div>
-            <p className="px-1 text-[11px] leading-relaxed text-suave">Saldos por moneda, sin conversión. La liquidez no incluye inversiones ni líneas de crédito.</p>
+            <p className="px-1 text-sm leading-relaxed text-suave">Saldos por moneda, sin conversión. La liquidez no incluye inversiones ni líneas de crédito.</p>
           </section>
           <section className="rounded-[22px] border border-linea bg-white p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -327,7 +327,7 @@ export function GestorCuentas() {
           </section>
           {visibles.length===0?<p className="rounded-2xl bg-white p-5 text-center text-sm text-suave">No hay cuentas que coincidan con estos filtros.</p>:null}
 
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 min-[1500px]:grid-cols-3">
             {visibles.map((c) => {
               const deuda = esDeuda(c.tipo);
               return (
@@ -339,21 +339,21 @@ export function GestorCuentas() {
                       <Icono nombre={ICONO_TIPO[c.tipo]} tamano={22} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-bold">{c.nombre}</p>
+                      <p className="truncate tipo-cuenta">{c.nombre}</p>
                       <p className="truncate text-xs text-suave">
                         {NOMBRES_TIPO[c.tipo]}
                         {c.institucion ? ` · ${c.institucion}` : ""}{c.ultimos4 ? ` · •••• ${c.ultimos4}` : ""}
                       </p>
                     </div>
-                    {c.tipo==="tarjeta"&&c.modalidad&&c.modalidad!=="unica"?<span className="rounded-full bg-salvia-claro px-2 py-1 text-[10px] font-bold text-bosque">DOP + USD</span>:null}
+                    {c.tipo==="tarjeta"&&c.modalidad&&c.modalidad!=="unica"?<span className="rounded-full bg-salvia-claro px-2 py-1 text-xs font-bold text-bosque">DOP + USD</span>:null}
                   </div>
                   <div className={`grid gap-2 ${saldosCuenta(c).length>1?"grid-cols-2":"grid-cols-1"}`}>
                     {saldosCuenta(c).map(s=><div key={s.moneda} className="min-w-0 rounded-2xl bg-crema px-3 py-3">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-suave">{s.moneda} · {deuda?"Balance":"Saldo"}</p>
-                      <p className={`num mt-1 break-words text-[clamp(0.9rem,1.3vw,1.2rem)] font-extrabold ${deuda?"text-coral-texto":"text-carbon"}`}>{dinero(s.saldo,s.moneda)}</p>
+                      <p className="tipo-moneda text-suave">{s.moneda} · {deuda?"Balance":"Saldo"}</p>
+                      <p className={`num mt-1 [overflow-wrap:anywhere] tipo-balance ${deuda?"text-coral-texto":"text-carbon"}`}>{dinero(s.saldo,s.moneda)}</p>
                     </div>)}
                   </div>
-                  <button type="button" onClick={()=>{setBorrando(null);setDetalleId(c.id);}} className="mt-auto flex min-h-11 items-center justify-between gap-2 rounded-xl border border-linea px-3 text-xs font-bold text-bosque transition hover:border-bosque/30 hover:bg-salvia-claro focus-visible:outline-2 focus-visible:outline-bosque">
+                  <button type="button" onClick={()=>{setBorrando(null);setDetalleId(c.id);}} className="mt-auto flex min-h-11 items-center justify-between gap-2 rounded-xl border border-linea px-3 text-sm font-semibold text-bosque transition hover:border-bosque/30 hover:bg-salvia-claro focus-visible:outline-2 focus-visible:outline-bosque">
                     Ver detalles <Icono nombre="flecha" tamano={16}/>
                   </button>
                 </li>
@@ -410,21 +410,21 @@ function FormCuenta({
   }
 
   const campo =
-    "min-h-11 w-full min-w-0 rounded-xl border border-linea bg-[#FAF9F5] px-3.5 text-[15px] font-medium text-carbon outline-none transition placeholder:text-suave/60 focus:border-bosque focus:bg-white focus:ring-3 focus:ring-bosque/10 disabled:opacity-60";
-  const etiqueta = "flex flex-col gap-1.5 text-[13px] font-semibold text-[#3F4A43]";
+    "min-h-11 w-full min-w-0 rounded-xl border border-linea bg-[#FAF9F5] px-3.5 tipo-control text-carbon outline-none transition placeholder:text-suave/60 focus:border-bosque focus:bg-white focus:ring-3 focus:ring-bosque/10 disabled:opacity-60";
+  const etiqueta = "flex flex-col gap-1.5 tipo-etiqueta font-semibold text-[#3F4A43]";
 
   return (
     <Modal titulo={inicial?"Editar cuenta":"Agregar cuenta"} subtitulo={inicial?"Actualiza la información de tu cuenta.":"Organiza tu dinero en un solo lugar."} icono={<Icono nombre={ICONO_TIPO[tipo]} tamano={26}/>} ancho="amplio" alCerrar={alCancelar} bloqueado={guardando}>
     <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
       <fieldset className="mb-5">
-        <legend className="mb-3 text-xs font-bold uppercase tracking-wider text-suave">Tipo de cuenta</legend>
+        <legend className="mb-3 tipo-microtitulo text-suave">Tipo de cuenta</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {TIPOS.map(t=><button type="button" key={t} aria-pressed={tipo===t} onClick={()=>setTipo(t)} className={`flex min-h-14 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-bosque ${tipo===t?"border-bosque bg-salvia-claro text-bosque":"border-linea bg-white text-suave hover:bg-crema"}`}><Icono nombre={ICONO_TIPO[t]} tamano={20} className="shrink-0"/><span>{NOMBRES_TIPO[t]}</span></button>)}
+          {TIPOS.map(t=><button type="button" key={t} aria-pressed={tipo===t} onClick={()=>setTipo(t)} className={`flex min-h-14 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-bosque ${tipo===t?"border-bosque bg-salvia-claro text-bosque":"border-linea bg-white text-suave hover:bg-crema"}`}><Icono nombre={ICONO_TIPO[t]} tamano={20} className="shrink-0"/><span>{NOMBRES_TIPO[t]}</span></button>)}
         </div>
         <input type="hidden" name="tipo" value={tipo}/>
       </fieldset>
-      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-suave">Información general</p>
+      <p className="mb-3 tipo-microtitulo text-suave">Información general</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiqueta}>
           Nombre
@@ -486,9 +486,9 @@ function FormCuenta({
         </div>
         <p className="mt-3 text-xs text-suave">{modo==="compartida"?"El límite se registra una sola vez en la moneda principal. El crédito disponible es una estimación con tu tasa manual; puede diferir del banco.":"Cada moneda tiene su propio límite. Los saldos no se convierten ni se suman entre monedas."}</p>
       </section>:null}
-      <p className="mt-4 flex items-start gap-2 rounded-xl bg-salvia-claro px-3 py-2.5 text-xs leading-relaxed text-bosque"><Icono nombre="candado" tamano={15} className="mt-0.5 shrink-0"/><span>Tu información es privada. {tipo==="tarjeta"?"Registra una sola cuenta por tarjeta física.":"Solo registra los datos que necesites."}</span></p>
+      <p className="mt-4 flex items-start gap-2 rounded-xl bg-salvia-claro px-3 py-2.5 text-sm leading-relaxed text-bosque"><Icono nombre="candado" tamano={15} className="mt-0.5 shrink-0"/><span>Tu información es privada. {tipo==="tarjeta"?"Registra una sola cuenta por tarjeta física.":"Solo registra los datos que necesites."}</span></p>
       {error ? (
-        <p role="alert" className="rounded-xl bg-coral-claro px-3.5 py-2.5 text-[13px] font-semibold text-coral-texto">
+        <p role="alert" className="rounded-xl bg-coral-claro px-3.5 py-2.5 tipo-etiqueta font-semibold text-coral-texto">
           {error}
         </p>
       ) : null}

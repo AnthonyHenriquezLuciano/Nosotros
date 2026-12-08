@@ -71,3 +71,23 @@ input[type="range"] {
 @media (prefers-reduced-motion: reduce) {
   .nosotros-modal[open] { animation: none; }
 }
+
+/* Escala tipográfica de producto: una familia, jerarquía semántica y cifras tabulares. */
+:root {
+  --tipo-pagina: clamp(1.625rem, 1.4rem + .65vw, 2rem);
+  --tipo-seccion: 1.125rem;
+  --tipo-modal: clamp(1.25rem, 1.1rem + .5vw, 1.5rem);
+  --tipo-cuenta: 1rem;
+  --tipo-balance: clamp(1rem, .86rem + .45vw, 1.375rem);
+  --tipo-etiqueta: .875rem;
+  --tipo-moneda: .75rem;
+}
+.tipo-pagina { font-size: var(--tipo-pagina); line-height: 1.2; font-weight: 750; letter-spacing: -.035em; }
+.tipo-seccion { font-size: var(--tipo-seccion); line-height: 1.4; font-weight: 700; letter-spacing: -.018em; }
+.tipo-modal { font-size: var(--tipo-modal); line-height: 1.25; font-weight: 750; letter-spacing: -.025em; }
+.tipo-cuenta { font-size: var(--tipo-cuenta); line-height: 1.4; font-weight: 700; letter-spacing: -.015em; }
+.tipo-balance { font-size: var(--tipo-balance); line-height: 1.28; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.025em; }
+.tipo-etiqueta { font-size: var(--tipo-etiqueta); line-height: 1.45; }
+.tipo-moneda, .tipo-microtitulo { font-size: var(--tipo-moneda); line-height: 1.4; font-weight: 650; text-transform: uppercase; letter-spacing: .045em; }
+.tipo-control { font-size: 1rem; line-height: 1.5; font-weight: 500; }
+body { font-size: 0.9375rem; line-height: 1.5; }

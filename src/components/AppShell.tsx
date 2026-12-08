@@ -82,7 +82,7 @@ export function AppShell({
               <span
                 key={u}
                 aria-current="true"
-                className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-bold ${t.selectorActivo}`}
+                className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-bold ${t.selectorActivo}`}
               >
                 {u === "mi" ? "Mi universo" : "Nuestro"}
               </span>
@@ -90,7 +90,7 @@ export function AppShell({
               <Link
                 key={u}
                 href={universos[u].inicio}
-                className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-[13px] font-semibold ${t.selectorEnlace}`}
+                className={`flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-semibold ${t.selectorEnlace}`}
               >
                 {u === "mi" ? "Mi universo" : "Nuestro"}
               </Link>
@@ -99,7 +99,7 @@ export function AppShell({
         </div>
 
         <nav aria-label={actual.titulo} className="flex flex-col gap-0.5">
-          <p className={`mx-3 mb-1 mt-2 text-[11px] font-bold uppercase tracking-[0.08em] ${t.grupo}`}>{actual.titulo}</p>
+          <p className={`mx-3 mb-1 mt-2 text-xs font-bold uppercase tracking-[0.08em] ${t.grupo}`}>{actual.titulo}</p>
           {actual.enlaces.map((e) => {
             const esActivo = e.seccion === activo;
             return (
@@ -150,7 +150,7 @@ export function AppShell({
                 key={e.seccion}
                 href={e.href}
                 aria-current={esActivo ? "page" : undefined}
-                className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] ${
+                className={`flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs ${
                   esActivo ? (oscuro ? "font-bold text-salvia" : "font-bold text-bosque") : oscuro ? "font-semibold text-[#A9B8AE]" : "font-semibold text-suave"
                 }`}
               >
@@ -161,7 +161,7 @@ export function AppShell({
           })}
           <Link
             href={otro.inicio}
-            className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${oscuro ? "text-[#F3E3B3]" : "text-dorado-texto"}`}
+            className={`flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-semibold ${oscuro ? "text-[#F3E3B3]" : "text-dorado-texto"}`}
           >
             <Icono nombre={universo === "mi" ? "hogar" : "panorama"} tamano={22} />
             {universo === "mi" ? "Nuestro" : "Mi universo"}
