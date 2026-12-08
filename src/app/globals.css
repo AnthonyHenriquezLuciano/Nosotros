@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+
+  --color-bosque: #0a5a3c;
+  --color-bosque-oscuro: #08442e;
+  --color-salvia: #86b087;
+  --color-salvia-claro: #e7f0e7;
+  --color-dorado: #d4a72c;
+  --color-dorado-claro: #fbf3dc;
+  --color-dorado-texto: #6e520c;
+  --color-coral: #ff7f6e;
+  --color-coral-claro: #ffe6e2;
+  --color-coral-texto: #8f2f26;
+  --color-marfil: #faf7ef;
+  --color-crema: #f6f3ea;
+  --color-arena: #f1ecdf;
+  --color-linea: #ece6d6;
+  --color-carbon: #2f2f2f;
+  --color-suave: #5e6b63;
+  --color-noche: #0e1a15;
+  --color-noche-tarjeta: #17261f;
+  --color-noche-linea: #23372d;
+}
+
+body {
+  background: var(--color-crema);
+  color: var(--color-carbon);
+  font-family: var(--font-sans);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  accent-color: var(--color-dorado);
+}
