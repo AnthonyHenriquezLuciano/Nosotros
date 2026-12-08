@@ -18,6 +18,7 @@ import { clienteNavegador } from "@/lib/supabase/navegador";
 import { Icono, type NombreIcono } from "./Icono";
 import { useModoEjemplo } from "./ModoEjemplo";
 import { Vacio } from "./Vacio";
+import { Modal } from "./Modal";
 
 const miles = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 function dinero(monto: number, moneda: Moneda) {
@@ -77,6 +78,7 @@ export function GestorCuentas() {
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [edicion, setEdicion] = useState<Edicion>(null);
+  const [detalleId,setDetalleId] = useState<string|null>(null);
   const [borrando, setBorrando] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtroMoneda, setFiltroMoneda] = useState("todas");
@@ -116,6 +118,7 @@ export function GestorCuentas() {
   }, []);
 
   const lista = ejemplo ? EJEMPLO : cuentas;
+  const detalle = lista.find(c=>c.id===detalleId);
   const activas = lista.filter(c=>!c.archivada);
   const resumen = resumirCuentas(activas);
   const visibles = lista.filter(c => Boolean(c.archivada) === archivo
@@ -133,6 +136,7 @@ export function GestorCuentas() {
       setErrorCarga("No pudimos cambiar el estado de la cuenta. Verifica que su saldo sea cero.");
       return;
     }
+    setDetalleId(null);
     await cargar();
   }
 
@@ -176,10 +180,92 @@ export function GestorCuentas() {
         />
       ) : null}
 
+      {detalle && !edicion ? (()=>{
+        const c=detalle;
+        const deuda=esDeuda(c.tipo);
+        const compartido=usoCompartido(c);
+        return <Modal titulo={c.nombre} subtitulo={`${NOMBRES_TIPO[c.tipo]}${c.institucion?" · "+c.institucion:""}${c.ultimos4?" · •••• "+c.ultimos4:""}`} icono={<Icono nombre={ICONO_TIPO[c.tipo]} tamano={25}/>} alCerrar={()=>{setDetalleId(null);setBorrando(null);}} bloqueado={procesando}>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-wider text-suave">Información financiera</p>{c.tipo==="tarjeta"?<span className="rounded-full bg-salvia-claro px-3 py-1.5 text-xs font-bold text-bosque">{c.modalidad==="compartida"?"Límite compartido":c.modalidad==="independiente"?"Límites independientes":"Moneda única"}</span>:null}</div>
+            <div className={`grid gap-3 ${saldosCuenta(c).length>1?"sm:grid-cols-2":""}`}>
+                  {saldosCuenta(c).map(s=>{
+                    const limite=c.tipo==="tarjeta"&&c.modalidad!=="compartida"?s.limite:null;
+                    const uso=limite!==null&&limite>0?Math.round(s.saldo/limite*100):null;
+                    return <div key={s.moneda} className="num rounded-2xl border border-linea bg-crema p-3">
+                      <div className="flex justify-between gap-2"><span className="text-xs font-bold text-suave">{s.moneda} · {deuda?"Balance actual":"Saldo"}</span><strong className={deuda?"text-[#A23A31]":""}>{dinero(s.saldo,s.moneda)}</strong></div>
+                      {s.saldo_corte!=null?<div className="mt-1 flex justify-between text-xs"><span>Balance al corte</span><strong>{dinero(s.saldo_corte,s.moneda)}</strong></div>:null}
+                      {s.pago_mensual!=null?<div className="mt-1 flex justify-between text-xs"><span>{c.tipo==="tarjeta"?"Pago mínimo":"Cuota"}</span><strong>{dinero(s.pago_mensual,s.moneda)}</strong></div>:null}
+                      {s.tasa_anual!=null?<div className="mt-1 flex justify-between text-xs"><span>Tasa anual</span><strong>{s.tasa_anual}%</strong></div>:null}
+                      {limite!==null?<><div className="mt-2 flex justify-between text-xs"><span>Límite</span><strong>{dinero(limite,s.moneda)}</strong></div><div className="mt-1 flex justify-between text-xs"><span>Crédito disponible estimado</span><strong>{dinero(Math.max(0,limite-s.saldo),s.moneda)}</strong></div></>:null}
+                      {uso!==null?<><div className="mt-2 h-1.5 rounded-full bg-arena"><div className={`h-1.5 rounded-full ${uso>70?"bg-coral":"bg-dorado"}`} style={{width:`${Math.min(100,uso)}%`}}/></div><p className="mt-1 text-xs text-suave">Uso {uso}% {uso>100?"· Sobregiro":""}</p></>:null}
+                    </div>
+                  })}
+
+            </div>
+            <div className="mt-4 flex flex-col gap-3">
+                  {compartido?<div className="num rounded-xl bg-salvia-claro p-3 text-xs text-bosque">
+                    <p className="mb-2 font-bold">Límite compartido · {c.moneda}</p>
+                    <div className="flex justify-between"><span>Límite total</span><strong>{dinero(c.limite??0,c.moneda)}</strong></div>
+                    <div className="flex justify-between"><span>Consumo equivalente</span><strong>{dinero(compartido.consumido,c.moneda)}</strong></div>
+                    <div className="flex justify-between"><span>Crédito disponible estimado</span><strong>{dinero(compartido.disponible,c.moneda)}</strong></div>
+                    <div className="mt-2 h-1.5 rounded-full bg-white"><div className="h-1.5 rounded-full bg-bosque" style={{width:`${Math.min(100,compartido.uso)}%`}}/></div>
+                    <p className="mt-1">Uso {compartido.uso}% · Tasa manual RD$ {c.tasa_cambio} / US$ 1 {compartido.uso>100?"· Sobregiro":""}</p>
+                  </div>:null}
+                  {esDeuda(c.tipo)?<div className="flex flex-wrap gap-3 text-xs text-suave">
+                    {c.dia_corte!=null?<span>Corte <strong>día {c.dia_corte}</strong></span>:null}
+                    {c.dia_pago!=null?<span>Pago <strong>día {c.dia_pago}</strong></span>:null}
+                  </div>:null}
+
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-suave">Los saldos son registrados manualmente. El crédito disponible es una estimación.</p>
+            {errorCarga?<p role="alert" className="mt-3 rounded-xl bg-coral-claro p-3 text-xs text-coral-texto">{errorCarga}</p>:null}
+          </div>
+          <footer className="shrink-0 border-t border-linea bg-white px-5 py-4 sm:px-7">
+                  {borrando === c.id ? (
+                    <div className="flex items-center gap-2 rounded-xl bg-coral-claro p-2 text-[13px]">
+                      <span className="flex-1 font-semibold text-coral-texto">¿Archivar esta cuenta?</span>
+                      <button type="button" onClick={() => setBorrando(null)} className="min-h-9 rounded-lg px-3 font-bold">
+                        No
+                      </button>
+                      <button
+                        type="button"
+                        disabled={procesando}
+                        onClick={() => archivar(c)}
+                        className="min-h-9 rounded-lg bg-[#A23A31] px-3 font-bold text-white"
+                      >
+                        Sí, archivar
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={ejemplo || Boolean(c.archivada)}
+                        onClick={() => {setDetalleId(null);setEdicion({ modo: "editar", cuenta: c });}}
+                        className="min-h-11 rounded-xl bg-bosque px-4 text-sm font-bold text-white hover:bg-bosque-oscuro disabled:opacity-40"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={ejemplo || procesando || (!c.archivada && !puedeArchivar(c))}
+                        title={!c.archivada&&!puedeArchivar(c)?"Solo se archivan cuentas con saldo cero":undefined}
+                        onClick={() => c.archivada ? archivar(c) : setBorrando(c.id)}
+                        className="min-h-9 rounded-lg px-3 text-[13px] font-bold text-[#A23A31] hover:bg-coral-claro disabled:opacity-40"
+                      >
+                        {c.archivada?"Restaurar":"Archivar"}
+                      </button>
+                    </div>
+                  )}
+
+          </footer>
+        </Modal>;
+      })():null}
+
       {cargando && !ejemplo ? (
         <p className="py-10 text-center text-sm text-suave">Cargando tus cuentas…</p>
       ) : lista.length === 0 ? (
-        edicion ? null : (
+        (
           <Vacio
             icono="banco"
             titulo="Agrega tu primera cuenta"
@@ -233,9 +319,8 @@ export function GestorCuentas() {
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {visibles.map((c) => {
               const deuda = esDeuda(c.tipo);
-              const compartido = usoCompartido(c);
               return (
-                <li key={c.id} className="flex flex-col gap-3 rounded-[22px] border border-linea bg-white p-4">
+                <li key={c.id} className="flex min-w-0 flex-col gap-3 rounded-[22px] border border-linea bg-white p-4 shadow-[0_4px_18px_rgba(30,48,38,0.035)] transition hover:shadow-[0_8px_24px_rgba(30,48,38,0.07)]">
                   <div className="flex items-start gap-3">
                     <span
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${deuda ? "bg-coral-claro text-coral-texto" : "bg-salvia-claro text-bosque"}`}
@@ -251,66 +336,15 @@ export function GestorCuentas() {
                     </div>
                     {c.tipo==="tarjeta"&&c.modalidad&&c.modalidad!=="unica"?<span className="rounded-full bg-salvia-claro px-2 py-1 text-[10px] font-bold text-bosque">DOP + USD</span>:null}
                   </div>
-                  {saldosCuenta(c).map(s=>{
-                    const limite=c.tipo==="tarjeta"&&c.modalidad!=="compartida"?s.limite:null;
-                    const uso=limite!==null&&limite>0?Math.round(s.saldo/limite*100):null;
-                    return <div key={s.moneda} className="num rounded-2xl border border-linea bg-crema p-3">
-                      <div className="flex justify-between gap-2"><span className="text-xs font-bold text-suave">{s.moneda} · {deuda?"Balance actual":"Saldo"}</span><strong className={deuda?"text-[#A23A31]":""}>{dinero(s.saldo,s.moneda)}</strong></div>
-                      {s.saldo_corte!=null?<div className="mt-1 flex justify-between text-xs"><span>Balance al corte</span><strong>{dinero(s.saldo_corte,s.moneda)}</strong></div>:null}
-                      {s.pago_mensual!=null?<div className="mt-1 flex justify-between text-xs"><span>{c.tipo==="tarjeta"?"Pago mínimo":"Cuota"}</span><strong>{dinero(s.pago_mensual,s.moneda)}</strong></div>:null}
-                      {s.tasa_anual!=null?<div className="mt-1 flex justify-between text-xs"><span>Tasa anual</span><strong>{s.tasa_anual}%</strong></div>:null}
-                      {limite!==null?<><div className="mt-2 flex justify-between text-xs"><span>Límite</span><strong>{dinero(limite,s.moneda)}</strong></div><div className="mt-1 flex justify-between text-xs"><span>Crédito disponible estimado</span><strong>{dinero(Math.max(0,limite-s.saldo),s.moneda)}</strong></div></>:null}
-                      {uso!==null?<><div className="mt-2 h-1.5 rounded-full bg-arena"><div className={`h-1.5 rounded-full ${uso>70?"bg-coral":"bg-dorado"}`} style={{width:`${Math.min(100,uso)}%`}}/></div><p className="mt-1 text-xs text-suave">Uso {uso}% {uso>100?"· Sobregiro":""}</p></>:null}
-                    </div>
-                  })}
-                  {compartido?<div className="num rounded-xl bg-salvia-claro p-3 text-xs text-bosque">
-                    <p className="mb-2 font-bold">Límite compartido · {c.moneda}</p>
-                    <div className="flex justify-between"><span>Límite total</span><strong>{dinero(c.limite??0,c.moneda)}</strong></div>
-                    <div className="flex justify-between"><span>Consumo equivalente</span><strong>{dinero(compartido.consumido,c.moneda)}</strong></div>
-                    <div className="flex justify-between"><span>Crédito disponible estimado</span><strong>{dinero(compartido.disponible,c.moneda)}</strong></div>
-                    <div className="mt-2 h-1.5 rounded-full bg-white"><div className="h-1.5 rounded-full bg-bosque" style={{width:`${Math.min(100,compartido.uso)}%`}}/></div>
-                    <p className="mt-1">Uso {compartido.uso}% · Tasa manual RD$ {c.tasa_cambio} / US$ 1 {compartido.uso>100?"· Sobregiro":""}</p>
-                  </div>:null}
-                  {esDeuda(c.tipo)?<div className="flex flex-wrap gap-3 text-xs text-suave">
-                    {c.dia_corte!=null?<span>Corte <strong>día {c.dia_corte}</strong></span>:null}
-                    {c.dia_pago!=null?<span>Pago <strong>día {c.dia_pago}</strong></span>:null}
-                  </div>:null}
-                  {borrando === c.id ? (
-                    <div className="flex items-center gap-2 rounded-xl bg-coral-claro p-2 text-[13px]">
-                      <span className="flex-1 font-semibold text-coral-texto">¿Archivar esta cuenta?</span>
-                      <button type="button" onClick={() => setBorrando(null)} className="min-h-9 rounded-lg px-3 font-bold">
-                        No
-                      </button>
-                      <button
-                        type="button"
-                        disabled={procesando}
-                        onClick={() => archivar(c)}
-                        className="min-h-9 rounded-lg bg-[#A23A31] px-3 font-bold text-white"
-                      >
-                        Sí, archivar
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex justify-end gap-1">
-                      <button
-                        type="button"
-                        disabled={ejemplo || Boolean(c.archivada)}
-                        onClick={() => setEdicion({ modo: "editar", cuenta: c })}
-                        className="min-h-9 rounded-lg px-3 text-[13px] font-bold text-bosque hover:bg-salvia-claro disabled:opacity-40"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={ejemplo || procesando || (!c.archivada && !puedeArchivar(c))}
-                        title={!c.archivada&&!puedeArchivar(c)?"Solo se archivan cuentas con saldo cero":undefined}
-                        onClick={() => c.archivada ? archivar(c) : setBorrando(c.id)}
-                        className="min-h-9 rounded-lg px-3 text-[13px] font-bold text-[#A23A31] hover:bg-coral-claro disabled:opacity-40"
-                      >
-                        {c.archivada?"Restaurar":"Archivar"}
-                      </button>
-                    </div>
-                  )}
+                  <div className={`grid gap-2 ${saldosCuenta(c).length>1?"grid-cols-2":"grid-cols-1"}`}>
+                    {saldosCuenta(c).map(s=><div key={s.moneda} className="min-w-0 rounded-2xl bg-crema px-3 py-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-suave">{s.moneda} · {deuda?"Balance":"Saldo"}</p>
+                      <p className={`num mt-1 break-words text-[clamp(0.9rem,1.3vw,1.2rem)] font-extrabold ${deuda?"text-coral-texto":"text-carbon"}`}>{dinero(s.saldo,s.moneda)}</p>
+                    </div>)}
+                  </div>
+                  <button type="button" onClick={()=>{setBorrando(null);setDetalleId(c.id);}} className="mt-auto flex min-h-11 items-center justify-between gap-2 rounded-xl border border-linea px-3 text-xs font-bold text-bosque transition hover:border-bosque/30 hover:bg-salvia-claro focus-visible:outline-2 focus-visible:outline-bosque">
+                    Ver detalles <Icono nombre="flecha" tamano={16}/>
+                  </button>
                 </li>
               );
             })}
@@ -365,26 +399,25 @@ function FormCuenta({
   }
 
   const campo =
-    "min-h-12 w-full rounded-xl border border-[#D7CFBB] bg-white px-3.5 text-[15px] outline-none focus:border-bosque focus:shadow-[0_0_0_3px_rgba(10,90,60,0.15)]";
+    "min-h-11 w-full min-w-0 rounded-xl border border-linea bg-[#FAF9F5] px-3.5 text-[15px] font-medium text-carbon outline-none transition placeholder:text-suave/60 focus:border-bosque focus:bg-white focus:ring-3 focus:ring-bosque/10 disabled:opacity-60";
   const etiqueta = "flex flex-col gap-1.5 text-[13px] font-semibold text-[#3F4A43]";
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-4 rounded-[24px] border-2 border-bosque bg-white p-5">
-      <h2 className="text-lg font-extrabold">{inicial ? "Editar cuenta" : "Nueva cuenta"}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <Modal titulo={inicial?"Editar cuenta":"Agregar cuenta"} subtitulo={inicial?"Actualiza la información de tu cuenta.":"Organiza tu dinero en un solo lugar."} icono={<Icono nombre={ICONO_TIPO[tipo]} tamano={26}/>} ancho="amplio" alCerrar={alCancelar} bloqueado={guardando}>
+    <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
+      <fieldset className="mb-5">
+        <legend className="mb-3 text-xs font-bold uppercase tracking-wider text-suave">Tipo de cuenta</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {TIPOS.map(t=><button type="button" key={t} aria-pressed={tipo===t} onClick={()=>setTipo(t)} className={`flex min-h-14 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-bosque ${tipo===t?"border-bosque bg-salvia-claro text-bosque":"border-linea bg-white text-suave hover:bg-crema"}`}><Icono nombre={ICONO_TIPO[t]} tamano={20} className="shrink-0"/><span>{NOMBRES_TIPO[t]}</span></button>)}
+        </div>
+        <input type="hidden" name="tipo" value={tipo}/>
+      </fieldset>
+      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-suave">Información general</p>
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiqueta}>
           Nombre
           <input name="nombre" defaultValue={inicial?.nombre} placeholder="Ej.: Ahorro casa" maxLength={40} className={campo} />
-        </label>
-        <label className={etiqueta}>
-          Tipo
-          <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoCuenta)} className={campo}>
-            {TIPOS.map((t) => (
-              <option key={t} value={t}>
-                {NOMBRES_TIPO[t]}
-              </option>
-            ))}
-          </select>
         </label>
         <label className={etiqueta}>
           Banco o institución (opcional)
@@ -431,7 +464,7 @@ function FormCuenta({
           <label className={etiqueta}>{tipo==="tarjeta"?"Pago mínimo":"Cuota mensual"} ({moneda}, opcional)<input name="pago_mensual" inputMode="decimal" defaultValue={inicial?.pago_mensual??""} className={campo}/></label>
           <label className={etiqueta}>Tasa anual % (opcional)<input name="tasa_anual" inputMode="decimal" defaultValue={inicial?.tasa_anual??""} className={campo}/></label></>:null}
       </div>
-      {modo!=="unica"?<section className="rounded-2xl border border-linea bg-crema p-4">
+      {modo!=="unica"?<section className="mt-5 rounded-2xl border border-linea bg-crema p-4">
         <h3 className="mb-3 font-extrabold">Segunda moneda · {secundaria}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={etiqueta}>Balance actual<input name="saldo_secundario" inputMode="decimal" defaultValue={inicial?.secundario?.saldo??""} placeholder="0" className={campo}/></label>
@@ -442,14 +475,15 @@ function FormCuenta({
         </div>
         <p className="mt-3 text-xs text-suave">{modo==="compartida"?"El límite se registra una sola vez en la moneda principal. El crédito disponible es una estimación con tu tasa manual; puede diferir del banco.":"Cada moneda tiene su propio límite. Los saldos no se convierten ni se suman entre monedas."}</p>
       </section>:null}
-      <p className="text-xs text-suave">Registra una sola cuenta por tarjeta física. Los balances al corte son informativos y no se suman a la deuda actual.</p>
+      <p className="mt-4 flex items-start gap-2 rounded-xl bg-salvia-claro px-3 py-2.5 text-xs leading-relaxed text-bosque"><Icono nombre="candado" tamano={15} className="mt-0.5 shrink-0"/><span>Tu información es privada. {tipo==="tarjeta"?"Registra una sola cuenta por tarjeta física.":"Solo registra los datos que necesites."}</span></p>
       {error ? (
         <p role="alert" className="rounded-xl bg-coral-claro px-3.5 py-2.5 text-[13px] font-semibold text-coral-texto">
           {error}
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={alCancelar} className="min-h-11 rounded-xl border border-[#D7CFBB] px-4 text-sm font-bold">
+      </div>
+      <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-linea bg-white px-5 py-4 sm:px-7">
+        <button type="button" disabled={guardando} onClick={alCancelar} className="min-h-11 rounded-xl border border-[#D7CFBB] px-4 text-sm font-bold">
           Cancelar
         </button>
         <button
@@ -461,5 +495,6 @@ function FormCuenta({
         </button>
       </div>
     </form>
+    </Modal>
   );
 }

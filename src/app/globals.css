@@ -37,3 +37,37 @@ body {
 input[type="range"] {
   accent-color: var(--color-dorado);
 }
+
+/* Modal nativo: top layer, foco contenido y fondo de la app desenfocado. */
+.nosotros-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(560px, calc(100% - 2rem));
+  max-width: none;
+  max-height: min(88dvh, 840px);
+  border: 1px solid var(--color-linea);
+  border-radius: 26px;
+  background: white;
+  color: var(--color-carbon);
+  overflow: hidden;
+  box-shadow: 0 24px 90px rgba(14,26,21,.24), 0 4px 18px rgba(14,26,21,.08);
+}
+.nosotros-modal-amplio { width: min(720px, calc(100% - 2rem)); }
+.nosotros-modal[open] { animation: nosotros-modal-entrar .2s cubic-bezier(.2,.8,.2,1) both; }
+.nosotros-modal::backdrop {
+  background: rgba(14,26,21,.42);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+@keyframes nosotros-modal-entrar {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 480px) {
+  .nosotros-modal, .nosotros-modal-amplio { width: calc(100% - 1.25rem); max-height: 92dvh; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nosotros-modal[open] { animation: none; }
+}
