@@ -325,10 +325,25 @@ export function GestorCuentas() {
                 {VISTAS.map(v=><button type="button" key={v.id} aria-label={v.titulo} title={v.titulo} aria-pressed={vista===v.id} onClick={()=>setVista(v.id)} className={`flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-bosque ${vista===v.id?"bg-salvia-claro text-bosque":"text-suave hover:bg-crema"}`}><IconoVista vista={v.id}/><span className="hidden sm:inline">{v.titulo}</span></button>)}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-              <div className="relative col-span-2 sm:col-span-1"><Icono nombre="lupa" tamano={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave"/><input aria-label="Buscar cuentas" placeholder="Buscar cuenta o banco…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} className="min-h-11 w-full rounded-xl border border-linea bg-white pl-9 pr-3 text-sm outline-none focus:border-bosque"/></div>
-              <select aria-label="Filtrar moneda" value={filtroMoneda} onChange={e=>setFiltroMoneda(e.target.value)} className="min-h-11 min-w-0 rounded-xl border border-linea bg-white px-3 text-sm"><option value="todas">Todas las monedas</option>{MONEDAS.map(m=><option key={m} value={m}>{m}</option>)}</select>
-              <select aria-label="Filtrar tipo" value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)} className="min-h-11 min-w-0 rounded-xl border border-linea bg-white px-3 text-sm"><option value="todos">Todos los tipos</option>{TIPOS.map(t=><option key={t} value={t}>{NOMBRES_TIPO[t]}</option>)}</select>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <div className="relative col-span-2 sm:w-60 sm:flex-none">
+                <Icono nombre="lupa" tamano={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-suave"/>
+                <input aria-label="Buscar cuentas" placeholder="Buscar cuenta o banco…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} className="h-9 w-full rounded-[10px] border border-linea bg-white pl-8 pr-3 text-[13px] outline-none transition focus:border-bosque focus:ring-2 focus:ring-bosque/10"/>
+              </div>
+              <div className="relative min-w-0 sm:w-40">
+                <Icono nombre="billete" tamano={16} className={`pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 ${filtroMoneda==="todas"?"text-suave":"text-bosque"}`}/>
+                <select aria-label="Filtrar moneda" value={filtroMoneda} onChange={e=>setFiltroMoneda(e.target.value)} className={`h-9 w-full min-w-0 appearance-none rounded-[10px] border pl-8 pr-7 text-[13px] font-medium outline-none transition focus:border-bosque focus:ring-2 focus:ring-bosque/10 ${filtroMoneda==="todas"?"border-linea bg-white text-suave":"border-bosque/25 bg-salvia-claro text-bosque"}`}>
+                  <option value="todas">Moneda</option>{MONEDAS.map(m=><option key={m} value={m}>{m==="DOP"?"RD$ · DOP":"US$ · USD"}</option>)}
+                </select>
+                <Icono nombre="flecha" tamano={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rotate-90 text-suave"/>
+              </div>
+              <div className="relative min-w-0 sm:w-48">
+                <Icono nombre={filtroTipo==="todos"?"banco":ICONO_TIPO[filtroTipo as TipoCuenta]} tamano={16} className={`pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 ${filtroTipo==="todos"?"text-suave":"text-bosque"}`}/>
+                <select aria-label="Filtrar tipo" value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)} className={`h-9 w-full min-w-0 appearance-none rounded-[10px] border pl-8 pr-7 text-[13px] font-medium outline-none transition focus:border-bosque focus:ring-2 focus:ring-bosque/10 ${filtroTipo==="todos"?"border-linea bg-white text-suave":"border-bosque/25 bg-salvia-claro text-bosque"}`}>
+                  <option value="todos">Tipo de cuenta</option>{TIPOS.map(t=><option key={t} value={t}>{NOMBRES_TIPO[t]}</option>)}
+                </select>
+                <Icono nombre="flecha" tamano={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rotate-90 text-suave"/>
+              </div>
             </div>
             {visibles.length===0?<div className="rounded-2xl border border-linea bg-white p-6 text-center text-sm text-suave">No hay cuentas que coincidan con estos filtros.</div>:vista==="mosaico"?(
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,245px),1fr))] items-start gap-3">
