@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import { Icono } from "@/components/Icono";
+import { Saludo } from "@/components/CuentaActual";
 import { Barra, Tarjeta } from "@/components/ui";
 import {
   aportesPlanificados,
@@ -14,7 +15,6 @@ import {
   proximoIngreso,
   resumen,
   saldoEnCuentas,
-  usuario,
   valorHora,
   valorHoraNominal,
 } from "@/lib/datos";
@@ -82,7 +82,7 @@ export default function PanoramaPage() {
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[13.5px] text-suave">{fechaHoy.texto}</p>
-            <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[32px]">Buenos días, {usuario.nombre}</h1>
+            <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[32px]"><Saludo /></h1>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[#3F4A43]">
             Vas bien: con tu ritmo actual cierras diciembre con{" "}

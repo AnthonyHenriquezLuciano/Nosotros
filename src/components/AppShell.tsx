@@ -2,8 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icono, type NombreIcono } from "./Icono";
 import { Logo } from "./Logo";
-import { Avatar } from "./ui";
-import { pareja, usuario } from "@/lib/datos";
+import { CuentaActual, CuentaMovil } from "./CuentaActual";
 
 export type Seccion = "panorama" | "movimientos" | "futuro" | "hogar";
 
@@ -81,7 +80,7 @@ export function AppShell({
       <aside
         className={`sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r px-4 py-6 lg:flex ${t.lateral}`}
       >
-        <Link href="/" className="px-2" aria-label="nosotros., ir al inicio">
+        <Link href="/panorama" className="px-2" aria-label="nosotros., ir al panorama">
           <Logo claro={oscuro} />
         </Link>
 
@@ -143,12 +142,8 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className={`mt-auto flex items-center gap-2.5 rounded-2xl p-3 ${t.selector}`}>
-          <Avatar iniciales={usuario.iniciales} tamano={32} />
-          <Avatar iniciales={pareja.iniciales} tono="coral" tamano={32} />
-          <span className="text-[13px] font-semibold">
-            {usuario.nombre} y {pareja.nombre}
-          </span>
+        <div className="mt-auto">
+          <CuentaActual oscuro={oscuro} />
         </div>
       </aside>
 
@@ -156,10 +151,10 @@ export function AppShell({
         <header
           className={`sticky top-0 z-10 flex items-center justify-between border-b px-5 py-3 lg:hidden ${t.barraMovil}`}
         >
-          <Link href="/" aria-label="nosotros., ir al inicio">
+          <Link href="/panorama" aria-label="nosotros., ir al panorama">
             <Logo claro={oscuro} tamano={20} />
           </Link>
-          <Avatar iniciales={usuario.iniciales} tamano={36} />
+          <CuentaMovil />
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-5 pb-28 pt-6 lg:px-8 lg:pb-10">{children}</main>

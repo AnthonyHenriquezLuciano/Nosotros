@@ -4,13 +4,13 @@
 
 App de finanzas personales que funciona sola y, al vincular a la pareja, desbloquea un ecosistema colaborativo: presupuesto del hogar, aportes justos, decisiones y acuerdos en pareja.
 
-> Prototipo con datos ficticios en RD$. Todavía no hay cuentas de usuario ni base de datos.
+> Las cuentas son reales (Supabase). Las pantallas internas aún muestran datos de demostración en RD$.
 
 ## Pantallas
 
 | Ruta | Qué muestra |
 | --- | --- |
-| `/` | Página de presentación |
+| `/` | Animación de entrada, inicio de sesión y creación de cuenta (usuario y contraseña) |
 | `/panorama` | Dinero realmente disponible, clima financiero de 14 días, flujo del mes, hora real y metas |
 | `/movimientos` | Movimientos con su origen (SMS, WhatsApp, voz, foto) y su costo en horas, detective de cobros, gastos hormiga e inflación personal |
 | `/futuro` | Gemelo financiero interactivo: ahorro, rendimiento, años y eventos de vida |
@@ -43,8 +43,15 @@ src/
   lib/datos.ts    datos de demostración
 ```
 
+## Cuentas
+
+- Se entra con **nombre de usuario y contraseña**. Supabase exige un correo, así que cada usuario se guarda como `usuario@usuarios.nosotros-app.com` (nunca recibe mensajes). En Supabase debe estar desactivado *Confirm email*.
+- `src/proxy.ts` renueva la sesión y protege `/panorama`, `/movimientos`, `/futuro` y `/hogar`.
+- Tabla `public.perfiles` con RLS: cada usuario solo ve su perfil; se crea sola al registrarse.
+- Variables: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (en `.env.local` y en Vercel).
+
 ## Próximos pasos
 
-1. Cuentas de usuario y base de datos (Supabase) con seguridad por filas.
+1. Guardar los datos reales de cada usuario (cuentas, movimientos, metas).
 2. Vincular pareja con permisos de qué se comparte.
 3. Registro automático desde alertas del banco.
