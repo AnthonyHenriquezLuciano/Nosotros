@@ -125,7 +125,6 @@ export function GestorCuentas() {
     && (filtroMoneda === "todas" || saldosCuenta(c).some(s=>s.moneda===filtroMoneda))
     && (filtroTipo === "todos" || c.tipo === filtroTipo)
     && [c.nombre,c.institucion,c.ultimos4].some(v=>(v??"").toLowerCase().includes(busqueda.trim().toLowerCase())));
-  const monedas = MONEDAS.filter(m=>activas.some(c=>saldosCuenta(c).some(s=>s.moneda===m)));
   async function archivar(cuenta: Cuenta) {
     if (procesando || ejemplo) return;
     setProcesando(true);
@@ -276,29 +275,41 @@ export function GestorCuentas() {
         )
       ) : (
         <>
-          <section className="flex flex-col gap-3" aria-label="Resumen de cuentas activas">
-            {monedas.map(m=>(
-              <div key={m} className="rounded-[24px] border border-linea bg-white p-4 sm:p-5">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="font-extrabold">{m === "DOP" ? "Pesos dominicanos" : "Dólares estadounidenses"}</h2>
-                  <span className="rounded-full bg-salvia-claro px-3 py-1 text-xs font-bold text-bosque">{m}</span>
-                </div>
-                <div className="num grid grid-cols-2 gap-3 xl:grid-cols-4">
-                  {[
-                    ["Liquidez estimada",liquidez(activas,m),"bg-salvia-claro text-bosque"],
-                    ["Activos",resumen[m].tienes,"bg-crema"],
-                    ["Deudas",resumen[m].debes,"bg-coral-claro text-coral-texto"],
-                    ["Patrimonio neto",resumen[m].neto,"bg-bosque text-white"],
-                  ].map(([label,valor,estilo])=>(
-                    <div key={String(label)} className={`rounded-2xl p-3.5 ${estilo}`}>
-                      <p className="text-xs font-semibold">{label}</p>
-                      <p className="mt-1 break-words text-lg font-extrabold sm:text-xl">{dinero(Number(valor),m)}</p>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs text-suave">Liquidez = efectivo + cuentas corrientes y de ahorro. No incluye crédito ni inversiones. Saldos registrados manualmente.</p>
+          <section aria-label="Resumen de cuentas activas" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-extrabold text-carbon">Resumen financiero</h2>
+                <p className="mt-0.5 text-xs text-suave">Tus cuentas activas, en un solo lugar.</p>
               </div>
-            ))}
+              <span className="flex items-center gap-1.5 rounded-full border border-linea bg-white px-3 py-1.5 text-[11px] font-semibold text-suave"><span className="size-1.5 rounded-full bg-salvia" aria-hidden="true"/> {activas.length} {activas.length===1?"cuenta activa":"cuentas activas"}</span>
+            </div>
+            <div className="num grid grid-cols-2 gap-2.5 xl:grid-cols-4 xl:gap-3">
+              {([
+                {titulo:"Liquidez",icono:"billete",dop:liquidez(activas,"DOP"),usd:liquidez(activas,"USD"),estilo:"normal",ayuda:"Efectivo y cuentas bancarias, sin inversiones ni crédito."},
+                {titulo:"Activos",icono:"banco",dop:resumen.DOP.tienes,usd:resumen.USD.tienes,estilo:"normal",ayuda:"Saldos de efectivo, bancos e inversiones."},
+                {titulo:"Deudas",icono:"tarjeta",dop:resumen.DOP.debes,usd:resumen.USD.debes,estilo:"deuda",ayuda:"Balances actuales de tarjetas y préstamos."},
+                {titulo:"Patrimonio neto",icono:"inflacion",dop:resumen.DOP.neto,usd:resumen.USD.neto,estilo:"neto",ayuda:"Activos menos deudas, por moneda."}
+              ] as const).map(k=>{
+                const neto=k.estilo==="neto",deuda=k.estilo==="deuda";
+                return <article key={k.titulo} title={k.ayuda} className={`min-w-0 rounded-[20px] border p-3.5 sm:p-4 ${neto?"border-bosque bg-bosque text-white shadow-[0_6px_20px_rgba(10,90,60,.13)]":"border-linea bg-white shadow-[0_3px_12px_rgba(30,48,38,.035)]"}`}>
+                  <div className="mb-3 flex min-w-0 items-center justify-between gap-1.5">
+                    <h3 className={`text-[11px] font-bold leading-tight sm:text-xs ${neto?"text-white/90":"text-suave"}`}>{k.titulo}</h3>
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${neto?"bg-white/15 text-white":deuda?"bg-coral-claro text-coral-texto":"bg-salvia-claro text-bosque"}`}><Icono nombre={k.icono} tamano={17}/></span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <div>
+                      <p className={`text-[10px] font-semibold uppercase tracking-wide ${neto?"text-white/65":"text-suave"}`}>DOP</p>
+                      <p className={`mt-0.5 break-words text-[clamp(0.86rem,1.4vw,1.2rem)] font-extrabold tracking-tight ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.dop,"DOP")}</p>
+                    </div>
+                    <div className={`border-t pt-2 ${neto?"border-white/20":"border-linea"}`}>
+                      <p className={`text-[10px] font-semibold uppercase tracking-wide ${neto?"text-white/65":"text-suave"}`}>USD</p>
+                      <p className={`mt-0.5 break-words text-[clamp(0.83rem,1.25vw,1.05rem)] font-bold tracking-tight ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.usd,"USD")}</p>
+                    </div>
+                  </div>
+                </article>;
+              })}
+            </div>
+            <p className="px-1 text-[11px] leading-relaxed text-suave">Saldos por moneda, sin conversión. La liquidez no incluye inversiones ni líneas de crédito.</p>
           </section>
           <section className="rounded-[22px] border border-linea bg-white p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
