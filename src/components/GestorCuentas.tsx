@@ -45,6 +45,32 @@ const EJEMPLO: Cuenta[] = [
 ];
 
 type Edicion = { modo: "nueva" } | { modo: "editar"; cuenta: Cuenta } | null;
+type VistaCuentas = "mosaico" | "lista" | "tabla";
+const VISTAS: {id:VistaCuentas;titulo:string}[]=[{id:"mosaico",titulo:"Mosaico"},{id:"lista",titulo:"Lista"},{id:"tabla",titulo:"Tabla"}];
+
+function IconoVista({vista}:{vista:VistaCuentas}) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {vista==="mosaico"?<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>:vista==="lista"?<><path d="M8 5h13M8 12h13M8 19h13"/><circle cx="3.5" cy="5" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="19" r="1"/></>:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 4v16M16 4v16"/></>}
+  </svg>;
+}
+
+function IdentidadCuenta({cuenta,compacta=false}:{cuenta:Cuenta;compacta?:boolean}) {
+  return <div className="flex min-w-0 items-center gap-2.5">
+    <span className={`flex shrink-0 items-center justify-center rounded-xl ${compacta?"size-8":"size-10"} ${esDeuda(cuenta.tipo)?"bg-coral-claro text-coral-texto":"bg-salvia-claro text-bosque"}`}><Icono nombre={ICONO_TIPO[cuenta.tipo]} tamano={compacta?17:21}/></span>
+    <div className="min-w-0">
+      <p className="truncate text-sm font-bold text-carbon" title={cuenta.nombre}>{cuenta.nombre}</p>
+      <p className="truncate text-xs text-suave" title={[NOMBRES_TIPO[cuenta.tipo],cuenta.institucion,cuenta.ultimos4?"•••• "+cuenta.ultimos4:null].filter(Boolean).join(" · ")}>{[NOMBRES_TIPO[cuenta.tipo],cuenta.institucion,cuenta.ultimos4?"•••• "+cuenta.ultimos4:null].filter(Boolean).join(" · ")}</p>
+    </div>
+  </div>;
+}
+
+function BalanceCuenta({cuenta,moneda,etiqueta=true}:{cuenta:Cuenta;moneda:Moneda;etiqueta?:boolean}) {
+  const saldo=saldosCuenta(cuenta).find(s=>s.moneda===moneda);
+  return <div className="num min-w-0">
+    {etiqueta?<p className="mb-0.5 text-[11px] font-semibold text-suave">{moneda}</p>:null}
+    <p className={`break-words text-sm font-bold ${!saldo?"text-suave/55":esDeuda(cuenta.tipo)?"text-coral-texto":"text-carbon"}`}>{saldo?dinero(saldo.saldo,moneda):"—"}</p>
+  </div>;
+}
 
 function aCuenta(fila: Record<string, unknown>): Cuenta {
   const moneda = fila.moneda as Moneda;
@@ -83,7 +109,7 @@ export function GestorCuentas() {
   const [busqueda, setBusqueda] = useState("");
   const [filtroMoneda, setFiltroMoneda] = useState("todas");
   const [filtroTipo, setFiltroTipo] = useState("todos");
-  const [archivo, setArchivo] = useState(false);
+  const [vista,setVista] = useState<VistaCuentas>("mosaico");
   const [procesando, setProcesando] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -119,25 +145,29 @@ export function GestorCuentas() {
 
   const lista = ejemplo ? EJEMPLO : cuentas;
   const detalle = lista.find(c=>c.id===detalleId);
-  const activas = lista.filter(c=>!c.archivada);
-  const resumen = resumirCuentas(activas);
-  const visibles = lista.filter(c => Boolean(c.archivada) === archivo
-    && (filtroMoneda === "todas" || saldosCuenta(c).some(s=>s.moneda===filtroMoneda))
+  const resumen = resumirCuentas(lista);
+  const visibles = lista.filter(c => (filtroMoneda === "todas" || saldosCuenta(c).some(s=>s.moneda===filtroMoneda))
     && (filtroTipo === "todos" || c.tipo === filtroTipo)
     && [c.nombre,c.institucion,c.ultimos4].some(v=>(v??"").toLowerCase().includes(busqueda.trim().toLowerCase())));
-  async function archivar(cuenta: Cuenta) {
-    if (procesando || ejemplo) return;
+  async function eliminar(cuenta: Cuenta) {
+    if (procesando || ejemplo || borrando!==cuenta.id) return;
     setProcesando(true);
-    const {data,error} = await clienteNavegador().from("cuentas").update({archivada:!cuenta.archivada}).eq("id",cuenta.id).select("id").maybeSingle();
-    setProcesando(false);
-    setBorrando(null);
-    if (error || !data) {
-      setErrorCarga("No pudimos cambiar el estado de la cuenta. Verifica que su saldo sea cero.");
-      return;
+    setErrorCarga(null);
+    try {
+      const {data,error}=await clienteNavegador().from("cuentas").delete().eq("id",cuenta.id).select("id").maybeSingle();
+      if(error||!data){setErrorCarga("No pudimos eliminar la cuenta. Inténtalo de nuevo.");return;}
+      setCuentas(prev=>prev.filter(c=>c.id!==cuenta.id));
+      setBorrando(null);
+      setDetalleId(null);
+      await cargar();
+    } catch {
+      setErrorCarga("No pudimos completar la eliminación. Recarga la página para verificar el estado.");
+    } finally {
+      setProcesando(false);
     }
-    setDetalleId(null);
-    await cargar();
   }
+
+  function verDetalles(id:string) {setBorrando(null);setDetalleId(id);}
 
   const botonAgregar = (
     <button
@@ -152,7 +182,7 @@ export function GestorCuentas() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="tipo-etiqueta text-suave">Mi universo</p>
@@ -220,43 +250,17 @@ export function GestorCuentas() {
             {errorCarga?<p role="alert" className="mt-3 rounded-xl bg-coral-claro p-3 text-xs text-coral-texto">{errorCarga}</p>:null}
           </div>
           <footer className="shrink-0 border-t border-linea bg-white px-5 py-4 sm:px-7">
-                  {borrando === c.id ? (
-                    <div className="flex items-center gap-2 rounded-xl bg-coral-claro p-2 text-sm">
-                      <span className="flex-1 font-semibold text-coral-texto">¿Archivar esta cuenta?</span>
-                      <button type="button" onClick={() => setBorrando(null)} className="min-h-9 rounded-lg px-3 font-bold">
-                        No
-                      </button>
-                      <button
-                        type="button"
-                        disabled={procesando}
-                        onClick={() => archivar(c)}
-                        className="min-h-9 rounded-lg bg-[#A23A31] px-3 font-bold text-white"
-                      >
-                        Sí, archivar
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap justify-end gap-2">
-                      <button
-                        type="button"
-                        disabled={ejemplo || Boolean(c.archivada)}
-                        onClick={() => {setDetalleId(null);setEdicion({ modo: "editar", cuenta: c });}}
-                        className="min-h-11 rounded-xl bg-bosque px-4 text-sm font-bold text-white hover:bg-bosque-oscuro disabled:opacity-40"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={ejemplo || procesando || (!c.archivada && !puedeArchivar(c))}
-                        title={!c.archivada&&!puedeArchivar(c)?"Solo se archivan cuentas con saldo cero":undefined}
-                        onClick={() => c.archivada ? archivar(c) : setBorrando(c.id)}
-                        className="min-h-9 rounded-lg px-3 text-sm font-bold text-[#A23A31] hover:bg-coral-claro disabled:opacity-40"
-                      >
-                        {c.archivada?"Restaurar":"Archivar"}
-                      </button>
-                    </div>
-                  )}
-
+            {borrando===c.id?<div className="rounded-xl border border-coral/40 bg-coral-claro p-3">
+              <p className="text-sm font-bold text-coral-texto">¿Eliminar {c.nombre}?</p>
+              <p className="mt-1 text-xs leading-relaxed text-coral-texto">Esta acción es permanente. Se eliminarán la cuenta y todos sus saldos de tus registros. {saldosCuenta(c).some(s=>s.saldo!==0)?"Eliminarla no significa que hayas pagado la deuda o retirado el dinero.":""}</p>
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <button type="button" disabled={procesando} onClick={()=>setBorrando(null)} className="min-h-10 rounded-lg bg-white px-3 text-sm font-semibold text-carbon disabled:opacity-50">Cancelar</button>
+                <button type="button" disabled={procesando} onClick={()=>eliminar(c)} className="min-h-10 rounded-lg bg-[#A23A31] px-3 text-sm font-semibold text-white disabled:opacity-50">{procesando?"Eliminando…":"Eliminar definitivamente"}</button>
+              </div>
+            </div>:<div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" disabled={ejemplo||procesando} onClick={()=>setBorrando(c.id)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-coral-texto hover:bg-coral-claro disabled:opacity-40">Eliminar</button>
+              <button type="button" disabled={ejemplo||Boolean(c.archivada)} onClick={()=>{setDetalleId(null);setEdicion({modo:"editar",cuenta:c});}} className="min-h-11 rounded-xl bg-bosque px-5 text-sm font-semibold text-white hover:bg-bosque-oscuro disabled:opacity-40">Editar cuenta</button>
+            </div>}
           </footer>
         </Modal>;
       })():null}
@@ -275,17 +279,17 @@ export function GestorCuentas() {
         )
       ) : (
         <>
-          <section aria-label="Resumen de cuentas activas" className="flex flex-col gap-3">
+          <section aria-label="Resumen de cuentas" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="tipo-seccion text-carbon">Resumen financiero</h2>
-                <p className="mt-0.5 text-xs text-suave">Tus cuentas activas, en un solo lugar.</p>
+                <p className="mt-0.5 text-xs text-suave">Tus balances en un solo lugar.</p>
               </div>
-              <span className="flex items-center gap-1.5 rounded-full border border-linea bg-white px-3 py-1.5 text-xs font-semibold text-suave"><span className="size-1.5 rounded-full bg-salvia" aria-hidden="true"/> {activas.length} {activas.length===1?"cuenta activa":"cuentas activas"}</span>
+
             </div>
             <div className="num grid grid-cols-2 gap-2.5 min-[1400px]:grid-cols-4 xl:gap-3">
               {([
-                {titulo:"Liquidez",icono:"billete",dop:liquidez(activas,"DOP"),usd:liquidez(activas,"USD"),estilo:"normal",ayuda:"Efectivo y cuentas bancarias, sin inversiones ni crédito."},
+                {titulo:"Liquidez",icono:"billete",dop:liquidez(lista,"DOP"),usd:liquidez(lista,"USD"),estilo:"normal",ayuda:"Efectivo y cuentas bancarias, sin inversiones ni crédito."},
                 {titulo:"Activos",icono:"banco",dop:resumen.DOP.tienes,usd:resumen.USD.tienes,estilo:"normal",ayuda:"Saldos de efectivo, bancos e inversiones."},
                 {titulo:"Deudas",icono:"tarjeta",dop:resumen.DOP.debes,usd:resumen.USD.debes,estilo:"deuda",ayuda:"Balances actuales de tarjetas y préstamos."},
                 {titulo:"Patrimonio neto",icono:"inflacion",dop:resumen.DOP.neto,usd:resumen.USD.neto,estilo:"neto",ayuda:"Activos menos deudas, por moneda."}
@@ -311,55 +315,55 @@ export function GestorCuentas() {
             </div>
             <p className="px-1 text-sm leading-relaxed text-suave">Saldos por moneda, sin conversión. La liquidez no incluye inversiones ni líneas de crédito.</p>
           </section>
-          <section className="rounded-[22px] border border-linea bg-white p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex gap-2">
-                <button type="button" aria-pressed={!archivo} onClick={()=>setArchivo(false)} className={`rounded-full px-4 py-2 text-sm font-bold ${!archivo?"bg-bosque text-white":"bg-crema"}`}>Activas ({activas.length})</button>
-                <button type="button" aria-pressed={archivo} onClick={()=>setArchivo(true)} className={`rounded-full px-4 py-2 text-sm font-bold ${archivo?"bg-bosque text-white":"bg-crema"}`}>Archivadas ({lista.length-activas.length})</button>
+          <section aria-label="Listado de cuentas" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-baseline gap-2">
+                <h2 className="tipo-seccion">Cuentas</h2>
+                <span className="text-xs font-medium text-suave" aria-live="polite">{visibles.length} de {lista.length}</span>
               </div>
-              <span className="text-xs text-suave">{visibles.length} cuentas</span>
+              <div role="group" aria-label="Vista de cuentas" className="flex gap-0.5 rounded-xl border border-linea bg-white p-1">
+                {VISTAS.map(v=><button type="button" key={v.id} aria-label={v.titulo} title={v.titulo} aria-pressed={vista===v.id} onClick={()=>setVista(v.id)} className={`flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-bosque ${vista===v.id?"bg-salvia-claro text-bosque":"text-suave hover:bg-crema"}`}><IconoVista vista={v.id}/><span className="hidden sm:inline">{v.titulo}</span></button>)}
+              </div>
             </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <input aria-label="Buscar cuentas" placeholder="Buscar cuenta o banco…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} className="min-h-11 rounded-xl border border-linea px-3 text-sm"/>
-              <select aria-label="Filtrar moneda" value={filtroMoneda} onChange={e=>setFiltroMoneda(e.target.value)} className="min-h-11 rounded-xl border border-linea px-3 text-sm"><option value="todas">Todas las monedas</option>{MONEDAS.map(m=><option key={m} value={m}>{m}</option>)}</select>
-              <select aria-label="Filtrar tipo" value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)} className="min-h-11 rounded-xl border border-linea px-3 text-sm"><option value="todos">Todos los tipos</option>{TIPOS.map(t=><option key={t} value={t}>{NOMBRES_TIPO[t]}</option>)}</select>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="relative col-span-2 sm:col-span-1"><Icono nombre="lupa" tamano={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave"/><input aria-label="Buscar cuentas" placeholder="Buscar cuenta o banco…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} className="min-h-11 w-full rounded-xl border border-linea bg-white pl-9 pr-3 text-sm outline-none focus:border-bosque"/></div>
+              <select aria-label="Filtrar moneda" value={filtroMoneda} onChange={e=>setFiltroMoneda(e.target.value)} className="min-h-11 min-w-0 rounded-xl border border-linea bg-white px-3 text-sm"><option value="todas">Todas las monedas</option>{MONEDAS.map(m=><option key={m} value={m}>{m}</option>)}</select>
+              <select aria-label="Filtrar tipo" value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)} className="min-h-11 min-w-0 rounded-xl border border-linea bg-white px-3 text-sm"><option value="todos">Todos los tipos</option>{TIPOS.map(t=><option key={t} value={t}>{NOMBRES_TIPO[t]}</option>)}</select>
             </div>
+            {visibles.length===0?<div className="rounded-2xl border border-linea bg-white p-6 text-center text-sm text-suave">No hay cuentas que coincidan con estos filtros.</div>:vista==="mosaico"?(
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,245px),1fr))] items-start gap-3">
+                {visibles.map(c=><li key={c.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-linea bg-white p-3.5 shadow-[0_3px_12px_rgba(30,48,38,.035)] transition hover:border-bosque/25 hover:shadow-[0_6px_18px_rgba(30,48,38,.06)]">
+                  <IdentidadCuenta cuenta={c}/>
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-crema px-3 py-2.5">
+                    <BalanceCuenta cuenta={c} moneda="DOP"/><div className="border-l border-linea pl-2"><BalanceCuenta cuenta={c} moneda="USD"/></div>
+                  </div>
+                  <button type="button" onClick={()=>verDetalles(c.id)} aria-label={`Ver detalles de ${c.nombre}`} className="flex min-h-8 items-center justify-between rounded-lg px-1 text-xs font-semibold text-bosque hover:bg-salvia-claro focus-visible:outline-2 focus-visible:outline-bosque">Ver detalles <Icono nombre="flecha" tamano={15}/></button>
+                </li>)}
+              </ul>
+            ):vista==="lista"?(
+              <ul className="divide-y divide-linea overflow-hidden rounded-2xl border border-linea bg-white">
+                {visibles.map(c=><li key={c.id}><button type="button" onClick={()=>verDetalles(c.id)} aria-label={`Ver detalles de ${c.nombre}`} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3.5 py-3 text-left transition hover:bg-marfil focus-visible:outline-2 focus-visible:outline-bosque sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                  <IdentidadCuenta cuenta={c}/>
+                  <span className="row-span-1 flex items-center justify-end text-bosque sm:order-last"><Icono nombre="flecha" tamano={17}/></span>
+                  <div className="col-span-2 grid grid-cols-2 gap-3 rounded-lg bg-crema px-2.5 py-2 sm:contents">
+                    <BalanceCuenta cuenta={c} moneda="DOP"/><BalanceCuenta cuenta={c} moneda="USD"/>
+                  </div>
+                </button></li>)}
+              </ul>
+            ):(
+              <div className="overflow-x-auto rounded-2xl border border-linea bg-white">
+                <table className="w-full min-w-[560px] table-fixed text-left text-sm">
+                  <thead className="border-b border-linea bg-marfil text-xs font-semibold text-suave"><tr><th scope="col" className="w-[42%] px-4 py-3 font-semibold">Cuenta</th><th scope="col" className="w-[25%] px-3 py-3 text-right font-semibold">DOP</th><th scope="col" className="w-[25%] px-3 py-3 text-right font-semibold">USD</th><th scope="col" className="w-[8%] px-2 py-3"><span className="sr-only">Detalles</span></th></tr></thead>
+                  <tbody className="divide-y divide-linea">{visibles.map(c=><tr key={c.id} className="hover:bg-marfil">
+                    <td className="px-4 py-2.5"><IdentidadCuenta cuenta={c} compacta/></td>
+                    <td className="px-3 py-2.5 text-right"><BalanceCuenta cuenta={c} moneda="DOP" etiqueta={false}/></td>
+                    <td className="px-3 py-2.5 text-right"><BalanceCuenta cuenta={c} moneda="USD" etiqueta={false}/></td>
+                    <td className="px-2 py-2.5 text-right"><button type="button" aria-label={`Ver detalles de ${c.nombre}`} title="Ver detalles" onClick={()=>verDetalles(c.id)} className="inline-flex size-9 items-center justify-center rounded-lg text-bosque hover:bg-salvia-claro focus-visible:outline-2 focus-visible:outline-bosque"><Icono nombre="flecha" tamano={16}/></button></td>
+                  </tr>)}</tbody>
+                </table>
+              </div>
+            )}
           </section>
-          {visibles.length===0?<p className="rounded-2xl bg-white p-5 text-center text-sm text-suave">No hay cuentas que coincidan con estos filtros.</p>:null}
-
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 min-[1500px]:grid-cols-3">
-            {visibles.map((c) => {
-              const deuda = esDeuda(c.tipo);
-              return (
-                <li key={c.id} className="flex min-w-0 flex-col gap-3 rounded-[22px] border border-linea bg-white p-4 shadow-[0_4px_18px_rgba(30,48,38,0.035)] transition hover:shadow-[0_8px_24px_rgba(30,48,38,0.07)]">
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${deuda ? "bg-coral-claro text-coral-texto" : "bg-salvia-claro text-bosque"}`}
-                    >
-                      <Icono nombre={ICONO_TIPO[c.tipo]} tamano={22} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate tipo-cuenta">{c.nombre}</p>
-                      <p className="truncate text-xs text-suave">
-                        {NOMBRES_TIPO[c.tipo]}
-                        {c.institucion ? ` · ${c.institucion}` : ""}{c.ultimos4 ? ` · •••• ${c.ultimos4}` : ""}
-                      </p>
-                    </div>
-                    {c.tipo==="tarjeta"&&c.modalidad&&c.modalidad!=="unica"?<span className="rounded-full bg-salvia-claro px-2 py-1 text-xs font-bold text-bosque">DOP + USD</span>:null}
-                  </div>
-                  <div className={`grid gap-2 ${saldosCuenta(c).length>1?"grid-cols-2":"grid-cols-1"}`}>
-                    {saldosCuenta(c).map(s=><div key={s.moneda} className="min-w-0 rounded-2xl bg-crema px-3 py-3">
-                      <p className="tipo-moneda text-suave">{s.moneda} · {deuda?"Balance":"Saldo"}</p>
-                      <p className={`num mt-1 [overflow-wrap:anywhere] tipo-balance ${deuda?"text-coral-texto":"text-carbon"}`}>{dinero(s.saldo,s.moneda)}</p>
-                    </div>)}
-                  </div>
-                  <button type="button" onClick={()=>{setBorrando(null);setDetalleId(c.id);}} className="mt-auto flex min-h-11 items-center justify-between gap-2 rounded-xl border border-linea px-3 text-sm font-semibold text-bosque transition hover:border-bosque/30 hover:bg-salvia-claro focus-visible:outline-2 focus-visible:outline-bosque">
-                    Ver detalles <Icono nombre="flecha" tamano={16}/>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
         </>
       )}
     </div>
