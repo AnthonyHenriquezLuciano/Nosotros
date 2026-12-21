@@ -57,14 +57,14 @@ export function AppShell({
       }
     : {
         fondo: "bg-crema text-carbon",
-        lateral: "bg-[#FFFDF8] border-linea",
-        enlace: "text-[#3F4A43] hover:bg-arena hover:text-carbon",
-        activo: "bg-salvia-claro text-bosque",
-        grupo: "text-[#6B756E]",
-        selector: "bg-arena",
-        selectorActivo: "bg-bosque text-white",
-        selectorEnlace: "text-[#3F4A43] hover:text-carbon",
-        barraMovil: "bg-white border-linea",
+        lateral: "bg-[#104B38] text-marfil border-[#104B38]",
+        enlace: "text-[#D8E7DA] hover:bg-white/10 hover:text-white",
+        activo: "bg-[#DFEAD8] text-[#174B35]",
+        grupo: "text-[#B2CDBD]",
+        selector: "bg-white/10",
+        selectorActivo: "bg-[#DFEAD8] text-[#174B35]",
+        selectorEnlace: "text-[#E1EADF] hover:text-white",
+        barraMovil: "bg-marfil border-linea",
       };
 
   return (
@@ -73,7 +73,7 @@ export function AppShell({
         className={`sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r px-4 py-6 lg:flex ${t.lateral}`}
       >
         <Link href="/panorama" className="px-2" aria-label="nosotros., ir al panorama">
-          <Logo claro={oscuro} />
+          <Logo claro />
         </Link>
 
         <div className={`flex gap-1 rounded-2xl p-1 ${t.selector}`} aria-label="Universo">
@@ -107,7 +107,7 @@ export function AppShell({
                 key={e.texto}
                 href={e.href}
                 aria-current={esActivo ? "page" : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${esActivo ? t.activo : t.enlace}`}
+                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-salvia ${esActivo ? t.activo : t.enlace}`}
               >
                 <Icono nombre={e.icono} />
                 {e.texto}
@@ -117,7 +117,7 @@ export function AppShell({
         </nav>
 
         <div className="mt-auto">
-          <CuentaActual oscuro={oscuro} />
+          <CuentaActual oscuro />
         </div>
       </aside>
 

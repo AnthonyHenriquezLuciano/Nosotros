@@ -6,19 +6,22 @@
   --color-bosque: #0a5a3c;
   --color-bosque-oscuro: #08442e;
   --color-salvia: #86b087;
-  --color-salvia-claro: #e7f0e7;
+  --color-salvia-claro: #e8f0e4;
+  --color-jardin-menta: #e9f3ef;
+  --color-jardin-oliva: #edf1df;
+  --color-jardin-terracota: #f7e7df;
   --color-dorado: #d4a72c;
   --color-dorado-claro: #fbf3dc;
   --color-dorado-texto: #6e520c;
   --color-coral: #ff7f6e;
   --color-coral-claro: #ffe6e2;
   --color-coral-texto: #8f2f26;
-  --color-marfil: #faf7ef;
-  --color-crema: #f6f3ea;
-  --color-arena: #f1ecdf;
-  --color-linea: #ece6d6;
-  --color-carbon: #2f2f2f;
-  --color-suave: #5e6b63;
+  --color-marfil: #fcf9f1;
+  --color-crema: #f8f6ef;
+  --color-arena: #f1edde;
+  --color-linea: #e8e5d8;
+  --color-carbon: #28382e;
+  --color-suave: #58675d;
   --color-noche: #0e1a15;
   --color-noche-tarjeta: #17261f;
   --color-noche-linea: #23372d;
@@ -91,3 +94,21 @@ input[type="range"] {
 .tipo-moneda, .tipo-microtitulo { font-size: var(--tipo-moneda); line-height: 1.4; font-weight: 650; text-transform: uppercase; letter-spacing: .045em; }
 .tipo-control { font-size: 1rem; line-height: 1.5; font-weight: 500; }
 body { font-size: 0.9375rem; line-height: 1.5; }
+
+/* Jardín financiero: arte puntual, sin interferir con datos ni controles. */
+.jardin-ilustracion {
+  display: block;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  pointer-events: none;
+}
+.jardin-crecimiento { background-image: url('/ilustraciones/crecimiento.webp'); }
+.jardin-hogar { background-image: url('/ilustraciones/hogar.webp'); }
+.jardin-bienvenida {
+  background: linear-gradient(108deg, #f9f7ec 0%, #f4f5e8 56%, #e8efdc 100%);
+  border-color: #e1e7d5;
+}
+.jardin-superficie { box-shadow: 0 2px 12px rgba(36, 57, 42, .035); }
+

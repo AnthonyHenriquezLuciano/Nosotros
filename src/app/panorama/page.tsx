@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { AvisoEjemplo, SegunModo } from "@/components/ModoEjemplo";
 import { Vacio } from "@/components/Vacio";
@@ -43,9 +44,9 @@ function IconoClima({ clima }: { clima: Clima }) {
   }
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-label={clima === "tormenta" ? "Tormenta" : "Nublado"}>
-      <path d="M7 16h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 7.1 4.5 4.5 0 0 0 7 16z" fill="#C9D8CD" />
+      <path d="M7 16h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 7.1 4.5 4.5 0 0 0 7 16z" fill="#A9BBAE" />
       {clima === "tormenta" ? (
-        <path d="M9 19l-1 3M13 19l-1 3M17 19l-1 3" stroke="#FF9F92" strokeWidth="2" strokeLinecap="round" />
+        <path d="M9 19l-1 3M13 19l-1 3M17 19l-1 3" stroke="#BC6658" strokeWidth="2" strokeLinecap="round" />
       ) : null}
     </svg>
   );
@@ -81,78 +82,79 @@ export default function PanoramaPage() {
   return (
     <AppShell activo="panorama">
       <div className="flex flex-col gap-5">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+        <header className="jardin-bienvenida flex min-w-0 items-center justify-between gap-2 rounded-[24px] border px-4 py-3 sm:gap-5 sm:px-6">
+          <div className="min-w-0 flex-1">
             <p className="min-h-5 tipo-etiqueta text-suave"><FechaHoy /></p>
-            <h1 className="mt-0.5 tipo-pagina"><Saludo /></h1>
+            <h1 className="mt-0.5 tipo-pagina break-words text-bosque"><Saludo /></h1>
+            <SegunModo
+              real={<p className="mt-1.5 max-w-lg text-sm leading-relaxed text-[#3F4A43]">Organiza tus cuentas para empezar a ver tu panorama financiero.</p>}
+              ejemplo={
+                <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-[#3F4A43]">
+                  Vas bien: con tu ritmo actual cierras diciembre con{" "}
+                  <strong className="text-bosque">RD$ 26,400 ahorrados</strong>, 10% más que noviembre.
+                </p>
+              }
+            />
           </div>
-          <SegunModo
-            real={<p className="max-w-md text-sm leading-relaxed text-[#3F4A43]">Este es tu espacio. Empieza registrando tu primer ingreso.</p>}
-            ejemplo={
-          <p className="max-w-md text-sm leading-relaxed text-[#3F4A43]">
-            Vas bien: con tu ritmo actual cierras diciembre con{" "}
-            <strong className="text-bosque">RD$ 26,400 ahorrados</strong>, 10% más que noviembre.
-          </p>
-            }
-          />
+          <span aria-hidden="true" className="jardin-ilustracion jardin-crecimiento h-24 w-24 sm:h-28 sm:w-40 lg:h-32 lg:w-48" />
         </header>
         <AvisoEjemplo />
         <SegunModo
-          real={<Vacio icono="panorama" titulo="Tu panorama está listo para empezar" texto="Cuando registres tus cuentas, ingresos y gastos, aquí verás tu dinero realmente disponible, el clima financiero de los próximos días y el avance de tus metas." pasos={["Agrega tus cuentas y su saldo de hoy.", "Registra tus ingresos y tus facturas fijas.", "Crea tu primera meta de ahorro."]} />}
+          real={<Vacio icono="panorama" titulo="Tu panorama está listo para empezar" texto="Cuando registres tus cuentas, ingresos y gastos, aquí verás tu dinero realmente disponible, el clima financiero de los próximos días y el avance de tus metas." pasos={["Agrega tus cuentas y su saldo de hoy.", "Registra tus ingresos y tus facturas fijas.", "Crea tu primera meta de ahorro."]}><Link href="/cuentas" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-bosque px-5 text-sm font-semibold text-white hover:bg-bosque-oscuro"><Icono nombre="mas" tamano={17} /> Agregar mis cuentas</Link></Vacio>}
           ejemplo={
             <>
 
             <div className="flex flex-wrap items-start gap-5">
               <div className="flex min-w-0 flex-[999_1_620px] flex-col gap-5">
-                <section className="flex flex-wrap gap-6 rounded-[28px] bg-bosque p-6 text-marfil">
-                  <div className="flex flex-[1_1_240px] flex-col gap-2.5">
-                    <p className="tipo-etiqueta text-[#CFE3D3]">Dinero realmente disponible</p>
-                    <p className="num text-[44px] font-extrabold leading-none tracking-tight">{formatRD(disponible)}</p>
-                    <p className="num text-[13px] text-[#CFE3D3]">
+                <section className="flex flex-wrap gap-5 rounded-[24px] border border-[#DCE7D8] bg-[#EDF3E9] p-4 text-carbon sm:p-5">
+                  <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-2.5">
+                    <p className="tipo-etiqueta font-semibold text-bosque">Dinero realmente disponible</p>
+                    <p className="num text-[clamp(27px,3vw,40px)] [overflow-wrap:anywhere] font-extrabold leading-tight tracking-tight text-bosque">{formatRD(disponible)}</p>
+                    <p className="num text-[13px] text-suave">
                       ≈ {formatRD(porDia(disponible, proximoIngreso.diasRestantes))} por día hasta tu ingreso del{" "}
                       {proximoIngreso.dia}
                     </p>
-                    <dl className="num mt-1.5 flex flex-col gap-1.5 rounded-2xl bg-white/10 px-3.5 py-3 text-[13px]">
+                    <dl className="num mt-1.5 flex flex-col gap-1.5 rounded-2xl border border-[#DDE7D8] bg-white/75 px-3.5 py-3 text-[13px]">
                       <div className="flex justify-between">
-                        <dt className="text-[#CFE3D3]">Saldo en cuentas</dt>
+                        <dt className="text-suave">Saldo en cuentas</dt>
                         <dd className="font-bold">{formatRD(saldoEnCuentas)}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-[#CFE3D3]">Facturas antes del {proximoIngreso.dia}</dt>
+                        <dt className="text-suave">Facturas antes del {proximoIngreso.dia}</dt>
                         <dd className="font-bold">{formatRD(-facturasPendientes.reduce((t, f) => t + f.monto, 0))}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-[#CFE3D3]">Aportes a metas</dt>
+                        <dt className="text-suave">Aportes a metas</dt>
                         <dd className="font-bold">{formatRD(-aportesPlanificados)}</dd>
                       </div>
                     </dl>
                   </div>
 
                   <div className="flex min-w-0 flex-[2_1_380px] flex-col gap-3">
-                    <div className="flex items-baseline justify-between">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                       <h2 className="text-[15px] font-bold">Clima financiero · próximos 14 días</h2>
-                      <span className="text-xs text-[#CFE3D3]">saldo proyectado</span>
+                      <span className="text-xs text-suave">saldo proyectado</span>
                     </div>
-                    <ol className="grid grid-cols-7 gap-2">
+                    <ol className="grid grid-cols-7 gap-1 sm:gap-2">
                       {dias.map((d, i) => (
                         <li
                           key={d.dia}
-                          className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-center ${
-                            i === 0 ? "bg-white/20" : d.clima === "tormenta" ? "bg-coral/20" : "bg-white/[0.07]"
+                          className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2.5 text-center sm:rounded-2xl sm:px-1 ${
+                            i === 0 ? "bg-[#D7E6D3] ring-1 ring-[#9BB59B]" : d.clima === "tormenta" ? "bg-jardin-terracota" : "bg-white/75"
                           }`}
                         >
-                          <span className="text-[11px] font-bold text-[#CFE3D3]">{d.semana}</span>
+                          <span className="text-[11px] font-bold text-suave">{d.semana}</span>
                           <span className="num text-xs font-bold">{d.dia}</span>
                           <IconoClima clima={d.clima} />
-                          <span className={`num text-[11.5px] font-bold ${d.clima === "tormenta" ? "text-[#FFC2B9]" : ""}`}>
+                          <span className={`num text-[11.5px] font-bold ${d.clima === "tormenta" ? "text-coral-texto" : ""}`}>
                             {Math.round(d.saldo / 1000)}K
                           </span>
                         </li>
                       ))}
                     </ol>
                     {tormenta ? (
-                      <p className="flex items-center gap-1.5 text-[12.5px] text-[#E6EFE8]">
-                        <Icono nombre="alerta" tamano={16} className="text-[#FF9F92]" />
+                      <p className="flex items-center gap-1.5 text-[12.5px] text-coral-texto">
+                        <Icono nombre="alerta" tamano={16} className="text-coral-texto" />
                         Tormenta el día {tormenta.dia}: el alquiler cae con tu saldo más bajo después de cobrar.
                       </p>
                     ) : null}
@@ -160,25 +162,25 @@ export default function PanoramaPage() {
                 </section>
 
                 <section className="num grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                  <Tarjeta as="div" className="!rounded-[20px] !p-4">
-                    <p className="text-[12.5px] text-suave">Riqueza neta</p>
+                  <Tarjeta as="div" className="!rounded-[20px] !p-4 !bg-jardin-menta">
+                    <p className="flex items-center gap-1.5 text-[12.5px] text-suave"><Icono nombre="inflacion" tamano={15} className="text-bosque" />Riqueza neta</p>
                     <p className="mt-1.5 text-xl font-extrabold sm:text-[23px]">{formatRDCompacto(resumen.riquezaNeta)}</p>
                     <p className="mt-0.5 text-xs font-bold text-bosque">▲ {resumen.variacionRiqueza}% en 6 meses</p>
                   </Tarjeta>
                   <Tarjeta as="div" className="!rounded-[20px] !p-4">
-                    <p className="text-[12.5px] text-suave">Pulso financiero</p>
+                    <p className="flex items-center gap-1.5 text-[12.5px] text-suave"><Icono nombre="presupuestos" tamano={15} className="text-bosque" />Pulso financiero</p>
                     <p className="mt-1.5 text-xl font-extrabold sm:text-[23px]">
                       {resumen.pulso} <span className="text-[13px] font-semibold text-suave">/ 100</span>
                     </p>
                     <p className="mt-0.5 text-xs font-bold text-bosque">Estable · +4 pts</p>
                   </Tarjeta>
-                  <Tarjeta as="div" className="!rounded-[20px] !p-4">
-                    <p className="text-[12.5px] text-suave">Ahorro del mes</p>
+                  <Tarjeta as="div" className="!rounded-[20px] !p-4 !bg-jardin-oliva">
+                    <p className="flex items-center gap-1.5 text-[12.5px] text-suave"><Icono nombre="alcancia" tamano={15} className="text-bosque" />Ahorro del mes</p>
                     <p className="mt-1.5 text-xl font-extrabold sm:text-[23px]">{formatRD(resumen.ahorroMes)}</p>
                     <p className="mt-0.5 text-xs font-bold text-bosque">20% de tu ingreso</p>
                   </Tarjeta>
                   <div className="rounded-[20px] border border-[#EBD9A3] bg-dorado-claro p-4">
-                    <p className="text-[12.5px] text-dorado-texto">Tu hora real</p>
+                    <p className="flex items-center gap-1.5 text-[12.5px] text-dorado-texto"><Icono nombre="futuro" tamano={15} />Tu hora real</p>
                     <p className="mt-1.5 text-xl font-extrabold sm:text-[23px]">{formatRD(valorHora)}</p>
                     <p className="mt-0.5 text-xs font-semibold text-[#6B5B33]">
                       no {formatRD(valorHoraNominal)}: cuenta traslado y almuerzo

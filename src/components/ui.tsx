@@ -10,7 +10,7 @@ export function Tarjeta({
   as?: "section" | "article" | "div";
 }) {
   return (
-    <Etiqueta className={`rounded-3xl border border-linea bg-white p-5 ${className}`}>{children}</Etiqueta>
+    <Etiqueta className={`rounded-3xl border border-linea bg-white p-5 jardin-superficie ${className}`}>{children}</Etiqueta>
   );
 }
 

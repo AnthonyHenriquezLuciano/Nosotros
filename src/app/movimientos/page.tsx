@@ -48,12 +48,12 @@ export default function MovimientosPage() {
             <>
 
             <section className="num grid grid-cols-2 gap-3 sm:gap-3.5 xl:grid-cols-4">
-              <Tarjeta as="div" className="!rounded-[18px] !p-4">
-                <p className="text-[12.5px] text-suave">Ingresos</p>
+              <Tarjeta as="div" className="!rounded-[18px] !p-4 !bg-jardin-menta">
+                <p className="flex items-center gap-1.5 text-[12.5px] text-suave"><Icono nombre="billete" tamano={15} className="text-bosque" />Ingresos</p>
                 <p className="mt-1 text-lg font-extrabold sm:text-[22px] text-bosque">{formatRD(ingresoMensual)}</p>
               </Tarjeta>
-              <Tarjeta as="div" className="!rounded-[18px] !p-4">
-                <p className="text-[12.5px] text-suave">Gastos al día 8</p>
+              <Tarjeta as="div" className="!rounded-[18px] !p-4 !bg-jardin-terracota">
+                <p className="flex items-center gap-1.5 text-[12.5px] text-suave"><Icono nombre="tarjeta" tamano={15} className="text-coral-texto" />Gastos al día 8</p>
                 <p className="mt-1 text-lg font-extrabold sm:text-[22px] text-[#A23A31]">{formatRD(resumen.gastosMes)}</p>
               </Tarjeta>
               <Tarjeta as="div" className="!rounded-[18px] !p-4">

@@ -42,7 +42,7 @@ export default function HogarPage() {
         </header>
         <AvisoEjemplo />
         <SegunModo
-          real={<Vacio icono="hogar" titulo="Aún no has vinculado a tu pareja" texto="Cuando se vinculen, aquí verán el presupuesto del hogar, sus aportes, los acuerdos y las decisiones que necesitan a los dos. Vincularse no comparte tus cuentas personales." pasos={["Invita a tu pareja con su nombre de usuario.", "Elijan qué comparten y qué queda privado.", "Definan cómo aporta cada uno al hogar."]} />}
+          real={<Vacio icono="hogar" ilustracion="hogar" titulo="Aún no has vinculado a tu pareja" texto="Cuando se vinculen, aquí verán el presupuesto del hogar, sus aportes, los acuerdos y las decisiones que necesitan a los dos. Vincularse no comparte tus cuentas personales." pasos={["Invita a tu pareja con su nombre de usuario.", "Elijan qué comparten y qué queda privado.", "Definan cómo aporta cada uno al hogar."]} />}
           ejemplo={
             <>
 
@@ -52,14 +52,14 @@ export default function HogarPage() {
                 <p className="mt-1.5 text-xl font-extrabold sm:text-2xl">{formatRD(hogar.patrimonio)}</p>
                 <p className="mt-0.5 text-xs font-bold text-[#F3E3B3]">▲ {hogar.variacion}% en 12 meses</p>
               </div>
-              <Tarjeta as="div" className="!rounded-[20px] !p-4">
+              <Tarjeta as="div" className="!rounded-[20px] !p-4 !bg-jardin-oliva">
                 <p className="text-[12.5px] text-suave">Presupuesto del hogar</p>
                 <p className="mt-1.5 text-xl font-extrabold sm:text-2xl">{usoHogar}%</p>
                 <p className="mt-0.5 text-xs text-suave">
                   {formatRD(hogar.gastadoHogar)} de {formatRD(metaHogar).replace("RD$ ", "")}
                 </p>
               </Tarjeta>
-              <Tarjeta as="div" className="!rounded-[20px] !p-4">
+              <Tarjeta as="div" className="!rounded-[20px] !p-4 !bg-jardin-menta">
                 <p className="text-[12.5px] text-suave">Aportes del mes</p>
                 <p className="mt-1.5 text-xl font-extrabold sm:text-2xl">{formatRD(aportado)}</p>
                 <p className="mt-0.5 text-xs font-semibold text-[#A23A31]">faltan {formatRD(metaHogar - aportado)} · 15 dic</p>

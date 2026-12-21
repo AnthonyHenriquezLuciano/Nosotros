@@ -8,6 +8,7 @@ export function Vacio({
   texto,
   pasos,
   oscuro = false,
+  ilustracion,
   children,
 }: {
   icono: NombreIcono;
@@ -15,19 +16,24 @@ export function Vacio({
   texto: string;
   pasos?: string[];
   oscuro?: boolean;
+  ilustracion?: "hogar" | "crecimiento";
   children?: ReactNode;
 }) {
   return (
     <section
       className={`flex flex-col items-center gap-4 rounded-[28px] border px-6 py-12 text-center ${
-        oscuro ? "border-noche-linea bg-noche-tarjeta" : "border-linea bg-white"
+        oscuro ? "border-noche-linea bg-noche-tarjeta" : "border-linea bg-white jardin-superficie"
       }`}
     >
-      <span
-        className={`flex h-14 w-14 items-center justify-center rounded-2xl ${oscuro ? "bg-[#1F3A2C] text-[#F3E3B3]" : "bg-salvia-claro text-bosque"}`}
-      >
-        <Icono nombre={icono} tamano={26} />
-      </span>
+      {ilustracion ? (
+        <span aria-hidden="true" className={`jardin-ilustracion ${ilustracion === "hogar" ? "jardin-hogar" : "jardin-crecimiento"} h-28 w-40 sm:h-32 sm:w-48`} />
+      ) : (
+        <span
+          className={`flex h-14 w-14 items-center justify-center rounded-2xl ${oscuro ? "bg-[#1F3A2C] text-[#F3E3B3]" : "bg-salvia-claro text-bosque"}`}
+        >
+          <Icono nombre={icono} tamano={26} />
+        </span>
+      )}
       <h2 className="text-xl font-extrabold tracking-tight">{titulo}</h2>
       <p className={`max-w-md text-[14.5px] leading-relaxed ${oscuro ? "text-[#A9B8AE]" : "text-[#3F4A43]"}`}>{texto}</p>
       {pasos ? (

@@ -34,6 +34,15 @@ const ICONO_TIPO: Record<TipoCuenta, NombreIcono> = {
   prestamo: "documento",
 };
 
+const TONO_TIPO: Record<TipoCuenta, string> = {
+  corriente: "bg-jardin-menta text-bosque",
+  ahorro: "bg-jardin-oliva text-[#48633D]",
+  efectivo: "bg-dorado-claro text-dorado-texto",
+  tarjeta: "bg-jardin-terracota text-coral-texto",
+  inversion: "bg-salvia-claro text-bosque",
+  prestamo: "bg-coral-claro text-coral-texto",
+};
+
 const EJEMPLO: Cuenta[] = [
   { id: "e1", nombre: "Principal", tipo: "corriente", institucion: "Mi banco", moneda: "DOP", saldo: 25_000, limite: null },
   { id: "e2", nombre: "Ahorro casa", tipo: "ahorro", institucion: "Mi banco", moneda: "DOP", saldo: 320_000, limite: null },
@@ -56,7 +65,7 @@ function IconoVista({vista}:{vista:VistaCuentas}) {
 
 function IdentidadCuenta({cuenta,compacta=false}:{cuenta:Cuenta;compacta?:boolean}) {
   return <div className="flex min-w-0 items-center gap-2.5">
-    <span className={`flex shrink-0 items-center justify-center rounded-xl ${compacta?"size-8":"size-10"} ${esDeuda(cuenta.tipo)?"bg-coral-claro text-coral-texto":"bg-salvia-claro text-bosque"}`}><Icono nombre={ICONO_TIPO[cuenta.tipo]} tamano={compacta?17:21}/></span>
+    <span className={`flex shrink-0 items-center justify-center rounded-xl ${compacta?"size-8":"size-10"} ${TONO_TIPO[cuenta.tipo]}`}><Icono nombre={ICONO_TIPO[cuenta.tipo]} tamano={compacta?17:21}/></span>
     <div className="min-w-0">
       <p className="truncate text-sm font-bold text-carbon" title={cuenta.nombre}>{cuenta.nombre}</p>
       <p className="truncate text-xs text-suave" title={[NOMBRES_TIPO[cuenta.tipo],cuenta.institucion,cuenta.ultimos4?"•••• "+cuenta.ultimos4:null].filter(Boolean).join(" · ")}>{[NOMBRES_TIPO[cuenta.tipo],cuenta.institucion,cuenta.ultimos4?"•••• "+cuenta.ultimos4:null].filter(Boolean).join(" · ")}</p>
@@ -295,7 +304,7 @@ export function GestorCuentas() {
                 {titulo:"Patrimonio neto",icono:"inflacion",dop:resumen.DOP.neto,usd:resumen.USD.neto,estilo:"neto",ayuda:"Activos menos deudas, por moneda."}
               ] as const).map(k=>{
                 const neto=k.estilo==="neto",deuda=k.estilo==="deuda";
-                return <article key={k.titulo} title={k.ayuda} className={`min-w-0 rounded-[20px] border p-3.5 sm:p-4 ${neto?"border-bosque bg-bosque text-white shadow-[0_6px_20px_rgba(10,90,60,.13)]":"border-linea bg-white shadow-[0_3px_12px_rgba(30,48,38,.035)]"}`}>
+                return <article key={k.titulo} title={k.ayuda} className={`min-w-0 rounded-[20px] border p-3.5 sm:p-4 ${neto?"border-bosque bg-bosque text-white shadow-[0_6px_20px_rgba(10,90,60,.13)]":`border-linea ${deuda?"bg-[#FCF3EE]":k.titulo==="Liquidez"?"bg-[#F1F5EB]":"bg-white"} shadow-[0_3px_12px_rgba(30,48,38,.035)]`}`}>
                   <div className="mb-3 flex min-w-0 items-center justify-between gap-1.5">
                     <h3 className={`tipo-etiqueta font-semibold leading-tight ${neto?"text-white/90":"text-suave"}`}>{k.titulo}</h3>
                     <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${neto?"bg-white/15 text-white":deuda?"bg-coral-claro text-coral-texto":"bg-salvia-claro text-bosque"}`}><Icono nombre={k.icono} tamano={17}/></span>
