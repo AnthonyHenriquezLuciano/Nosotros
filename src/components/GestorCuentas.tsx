@@ -288,41 +288,44 @@ export function GestorCuentas() {
         )
       ) : (
         <>
-          <section aria-label="Resumen de cuentas" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="tipo-seccion text-carbon">Resumen financiero</h2>
-                <p className="mt-0.5 text-xs text-suave">Tus balances en un solo lugar.</p>
+          <section aria-label="Resumen de cuentas" className="flex flex-col gap-2.5">
+            <h2 className="tipo-seccion text-carbon">Resumen financiero</h2>
+            <div className="num grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <article className="min-w-0 rounded-[20px] border border-[#DDE7D6] bg-[#F1F5EB] p-3.5 sm:p-4 jardin-superficie" title="Efectivo, cuentas bancarias e inversiones.">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="tipo-etiqueta font-bold text-bosque">Mis recursos</h3>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-salvia-claro text-bosque"><Icono nombre="alcancia" tamano={19}/></span>
+                </div>
+                <div className="grid grid-cols-2 divide-x divide-[#DDE7D6]">
+                  {MONEDAS.map((moneda,i)=><div key={moneda} className={`min-w-0 ${i===0?"pr-3":"pl-3"}`}>
+                    <p className="tipo-moneda text-suave">{moneda}</p>
+                    <p className="mt-0.5 [overflow-wrap:anywhere] tipo-balance text-bosque">{dinero(resumen[moneda].tienes,moneda)}</p>
+                    <p className="mt-2 text-xs text-suave">Dinero disponible</p>
+                    <p className="mt-0.5 [overflow-wrap:anywhere] text-[13px] font-semibold text-carbon">{dinero(liquidez(lista,moneda),moneda)}</p>
+                  </div>)}
+                </div>
+              </article>
+              <article className="flex min-w-0 flex-col rounded-[20px] border border-[#EEDFD6] bg-[#FCF3EE] p-3.5 sm:p-4 jardin-superficie" title="Saldo actual de tarjetas de crédito y préstamos.">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="tipo-etiqueta font-bold text-coral-texto">Mis compromisos</h3>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-jardin-terracota text-coral-texto"><Icono nombre="tarjeta" tamano={19}/></span>
+                </div>
+                <div className="grid grid-cols-2 divide-x divide-[#EEDFD6]">
+                  {MONEDAS.map((moneda,i)=><div key={moneda} className={`min-w-0 ${i===0?"pr-3":"pl-3"}`}>
+                    <p className="tipo-moneda text-suave">{moneda}</p>
+                    <p className="mt-0.5 [overflow-wrap:anywhere] tipo-balance text-coral-texto">{dinero(resumen[moneda].debes,moneda)}</p>
+                  </div>)}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-suave">Saldo pendiente de tarjetas y préstamos.</p>
+              </article>
+            </div>
+            <div className="num flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-linea bg-white/70 px-3.5 py-2.5" title="Mis recursos menos mis compromisos, calculados por moneda.">
+              <div className="flex items-center gap-2 text-xs font-semibold text-suave"><Icono nombre="inflacion" tamano={15} className="text-bosque"/>Patrimonio neto</div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-bold">
+                {MONEDAS.map(moneda=><span key={moneda} className={resumen[moneda].neto<0?"text-coral-texto":"text-bosque"}>{dinero(resumen[moneda].neto,moneda)}</span>)}
               </div>
-
             </div>
-            <div className="num grid grid-cols-2 gap-2.5 min-[1400px]:grid-cols-4 xl:gap-3">
-              {([
-                {titulo:"Liquidez",icono:"billete",dop:liquidez(lista,"DOP"),usd:liquidez(lista,"USD"),estilo:"normal",ayuda:"Efectivo y cuentas bancarias, sin inversiones ni crédito."},
-                {titulo:"Activos",icono:"banco",dop:resumen.DOP.tienes,usd:resumen.USD.tienes,estilo:"normal",ayuda:"Saldos de efectivo, bancos e inversiones."},
-                {titulo:"Deudas",icono:"tarjeta",dop:resumen.DOP.debes,usd:resumen.USD.debes,estilo:"deuda",ayuda:"Balances actuales de tarjetas y préstamos."},
-                {titulo:"Patrimonio neto",icono:"inflacion",dop:resumen.DOP.neto,usd:resumen.USD.neto,estilo:"neto",ayuda:"Activos menos deudas, por moneda."}
-              ] as const).map(k=>{
-                const neto=k.estilo==="neto",deuda=k.estilo==="deuda";
-                return <article key={k.titulo} title={k.ayuda} className={`min-w-0 rounded-[20px] border p-3.5 sm:p-4 ${neto?"border-bosque bg-bosque text-white shadow-[0_6px_20px_rgba(10,90,60,.13)]":`border-linea ${deuda?"bg-[#FCF3EE]":k.titulo==="Liquidez"?"bg-[#F1F5EB]":"bg-white"} shadow-[0_3px_12px_rgba(30,48,38,.035)]`}`}>
-                  <div className="mb-3 flex min-w-0 items-center justify-between gap-1.5">
-                    <h3 className={`tipo-etiqueta font-semibold leading-tight ${neto?"text-white/90":"text-suave"}`}>{k.titulo}</h3>
-                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${neto?"bg-white/15 text-white":deuda?"bg-coral-claro text-coral-texto":"bg-salvia-claro text-bosque"}`}><Icono nombre={k.icono} tamano={17}/></span>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <div>
-                      <p className={`tipo-moneda ${neto?"text-white/65":"text-suave"}`}>DOP</p>
-                      <p className={`mt-0.5 [overflow-wrap:anywhere] tipo-balance ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.dop,"DOP")}</p>
-                    </div>
-                    <div className={`border-t pt-2 ${neto?"border-white/20":"border-linea"}`}>
-                      <p className={`tipo-moneda ${neto?"text-white/65":"text-suave"}`}>USD</p>
-                      <p className={`mt-0.5 [overflow-wrap:anywhere] tipo-balance ${neto?"text-white":deuda?"text-coral-texto":"text-carbon"}`}>{dinero(k.usd,"USD")}</p>
-                    </div>
-                  </div>
-                </article>;
-              })}
-            </div>
-            <p className="px-1 text-sm leading-relaxed text-suave">Saldos por moneda, sin conversión. La liquidez no incluye inversiones ni líneas de crédito.</p>
+            <p className="px-1 text-xs leading-relaxed text-suave">Saldos por moneda, sin conversión. El dinero disponible no incluye inversiones ni líneas de crédito.</p>
           </section>
           <section aria-label="Listado de cuentas" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
